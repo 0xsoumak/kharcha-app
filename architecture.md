@@ -334,7 +334,7 @@ Worker runtime secrets are set once with `wrangler secret put` and never pass th
 
 ### Repo hygiene
 - Branch protection on `main` (CI must pass)
-- Renovate or Dependabot for dependency updates
+- Dependency updates by hand (`pnpm update -r --latest`), no update bot
 - Conventional commits; changelog generated from commits
 
 ---
