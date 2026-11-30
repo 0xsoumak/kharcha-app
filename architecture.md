@@ -298,7 +298,7 @@ Per cycle, computed in SQL (aggregations, never row-by-row in JS):
 ## 13. CI/CD (GitHub Actions)
 
 ### Secrets (GitHub → environment `production`)
-`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, `BACKUP_ENCRYPTION_KEY`.
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN` (and `BACKUP_ENCRYPTION_KEY` once scheduled backups land).
 Worker runtime secrets are set once with `wrangler secret put` and never pass through CI.
 
 ### `ci.yml` — every pull request and push
@@ -323,7 +323,7 @@ Worker runtime secrets are set once with `wrangler secret put` and never pass th
 3. **JS-only change** → `eas update --channel production` (installed app updates over the air on next launch)
 4. Manual trigger (`workflow_dispatch`) to force a fresh APK build
 
-### `backup.yml` — weekly schedule + manual
+### `backup.yml` — weekly schedule + manual (deferred: R2 needs a card on file; until then Time Travel + manual `pnpm kharcha:backup` exports)
 1. `wrangler d1 export kharcha --remote` → SQL dump
 2. gzip + AES-256-GCM with `BACKUP_ENCRYPTION_KEY` (`pnpm kharcha:backup`)
 3. Upload to a private R2 bucket (free tier); an R2 lifecycle rule expires backups after 84 days (≈ the last 12)

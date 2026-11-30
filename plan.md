@@ -202,14 +202,12 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 - [x] Build web → `wrangler deploy` (single Worker)
 - [x] Post-deploy smoke test on `/api/health` (and `/`)
 - [x] Auto `wrangler rollback` on failure (only once the new version is live)
-- [ ] R2 bucket (private) + `BACKUP_ENCRYPTION_KEY` (`pnpm kharcha:backup --new-key`)
-- [x] `backup.yml`: weekly + manual — export → encrypt (AES-256-GCM) → upload; R2 lifecycle keeps 84 days (≈ last 12)
-- [x] `pnpm kharcha:backup --check`: restore into a throwaway local D1 (verified on a local export)
+- [x] `pnpm kharcha:backup`: encrypt (AES-256-GCM) / decrypt / `--check` restore into a throwaway local D1 (verified on a local export)
 - [ ] Create prod user via CLI against remote D1; seed dev user remotely
-- [ ] Test a restore from a real R2 backup once
 - [ ] First live run: a merge to `main` deploys; runbook in `docs/deploy.md`
+- Deferred (R2 needs a card): private R2 bucket + `backup.yml` weekly export → encrypt → upload. Until then, Time Travel (30 days) + manual `kharcha:backup` exports.
 
-**Done when:** a merge to `main` deploys to `workers.dev`, prod sign-in works, and a backup lands in R2.
+**Done when:** a merge to `main` deploys to `workers.dev` and prod sign-in works.
 
 ---
 

@@ -1,8 +1,10 @@
 # Deploy and backups
 
 One Cloudflare Worker (`kharcha`) serves the API and the web build, on `workers.dev`.
-Workflows: [`deploy-web-api.yml`](../.github/workflows/deploy-web-api.yml) on every merge to
-`main`, and [`backup.yml`](../.github/workflows/backup.yml) weekly (Sundays 03:30 IST) or by hand.
+[`deploy-web-api.yml`](../.github/workflows/deploy-web-api.yml) deploys on every merge to `main`.
+
+Scheduled backups to R2 are **deferred** (R2 needs a card on file). Until then: D1 Time Travel
+(30 days) plus manual encrypted exports, below.
 
 ## One-time setup
 
@@ -12,30 +14,20 @@ Run from the repo root, signed in to Wrangler (`pnpm --filter @kharcha/api exec 
 2. **Cloudflare API token** (dash → My Profile → API Tokens → Create custom token), account-scoped:
    - Workers Scripts: Edit
    - D1: Edit
-   - Workers R2 Storage: Edit
-3. **Backup bucket and key**
-   ```sh
-   pnpm --filter @kharcha/api exec wrangler r2 bucket create kharcha-backups
-   pnpm --filter @kharcha/api exec wrangler r2 bucket lifecycle add kharcha-backups expire-after-84-days --expire-days 84 --force
-   pnpm kharcha:backup --new-key   # save it in your password manager too
-   ```
-   The bucket is private by default (no public access, no custom domain). Without the key the backups
-   can't be read.
-4. **GitHub environment `production`** (repo → Settings → Environments) with secrets
-   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `BACKUP_ENCRYPTION_KEY`.
-5. **First deploy**: run "Deploy web + API" from the Actions tab (or merge to `main`).
-6. **Worker secrets** (once, after the Worker exists). Save the printed values; the CLI needs them:
+3. **GitHub environment `production`** (repo → Settings → Environments) with secrets
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. **First deploy**: run "Deploy web + API" from the Actions tab (or merge to `main`).
+5. **Worker secrets** (once, after the Worker exists). Save the printed values; the CLI needs them:
    ```sh
    pnpm kharcha:secrets --remote
    ```
-7. **Users** against the remote D1, with those three secrets in the environment
+6. **Users** against the remote D1, with those three secrets in the environment
    (`PIN_PEPPER`, `TOTP_ENC_KEY`, `TOKEN_HMAC_KEY`):
    ```sh
    pnpm kharcha:create-user --email you@example.com --env prod --remote
    pnpm kharcha:seed-dev --remote
    pnpm kharcha:create-user --email dev@kharcha.local --env dev --remote
    ```
-8. **Backups**: run "Backup D1" by hand once, then prove it restores (below).
 
 ## What a deploy does
 
@@ -52,10 +44,15 @@ backward-compatible (add, don't rename or drop in the same deploy).
   ```sh
   pnpm --filter @kharcha/api exec wrangler d1 time-travel restore kharcha --timestamp=<time>
   ```
-- **Older than 30 days, or D1 itself is gone**: use a weekly backup.
+- **Older than 30 days, or D1 itself is gone**: use a manual backup (keep the `.khb` files
+  anywhere; they're encrypted). Make one now and then:
   ```sh
-  pnpm --filter @kharcha/api exec wrangler r2 object get kharcha-backups/<name>.sql.khb --remote --file backup.khb
-  export BACKUP_ENCRYPTION_KEY=...
+  export BACKUP_ENCRYPTION_KEY=...                      # once: pnpm kharcha:backup --new-key, keep it safe
+  pnpm --filter @kharcha/api exec wrangler d1 export kharcha --remote --output "$PWD/kharcha.sql"
+  pnpm kharcha:backup --encrypt kharcha.sql --out kharcha-$(date +%F).sql.khb && rm kharcha.sql
+  ```
+  Restore:
+  ```sh
   pnpm kharcha:backup --check backup.khb                # loads it into a throwaway local D1, counts rows
   pnpm kharcha:backup --decrypt backup.khb --out restore.sql
   ```
