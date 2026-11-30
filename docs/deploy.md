@@ -1,7 +1,7 @@
 # Deploy and backups
 
 One Cloudflare Worker (`kharcha`) serves the API and the web build, on `workers.dev`.
-[`deploy-web-api.yml`](../.github/workflows/deploy-web-api.yml) deploys on every merge to `main`.
+[`ci-cd.yml`](../.github/workflows/ci-cd.yml) checks every PR, and deploys on every merge to `main`.
 
 Scheduled backups to R2 are **deferred** (R2 needs a card on file). Until then: D1 Time Travel
 (30 days) plus manual encrypted exports, below.
@@ -31,11 +31,9 @@ Run from the repo root, signed in to Wrangler (`pnpm --filter @kharcha/api exec 
 
 ## What a deploy does
 
-CI (lint, types, tests, Playwright + axe) → note a D1 Time Travel restore point in the run summary →
-`wrangler d1 migrations apply --remote` → build web → `wrangler deploy` → check `/api/health` and `/`.
-If the smoke test fails after the new version went live, the Worker is rolled back to the previous
-version automatically. **The database is not rolled back automatically**, so keep migrations
-backward-compatible (add, don't rename or drop in the same deploy).
+Lint → typecheck → tests → build web → `wrangler d1 migrations apply --remote` → `wrangler deploy`.
+Nothing is rolled back automatically, so keep migrations backward-compatible (add, don't rename
+or drop in the same deploy). Playwright + axe run locally: `pnpm --filter @kharcha/web e2e`.
 
 ## Recovery
 

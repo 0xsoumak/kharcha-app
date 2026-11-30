@@ -301,21 +301,11 @@ Per cycle, computed in SQL (aggregations, never row-by-row in JS):
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN` (and `BACKUP_ENCRYPTION_KEY` once scheduled backups land).
 Worker runtime secrets are set once with `wrangler secret put` and never pass through CI.
 
-### `ci.yml` — every pull request and push
-1. Install (pnpm, cached) → Turborepo with remote/local cache
-2. Lint, typecheck, unit tests (only affected packages)
-3. API tests in the Workers runtime against a local D1 with migrations applied
-4. Web build + Playwright smoke tests + axe accessibility checks
-5. Mobile: typecheck + `expo-doctor`
-6. Check that Drizzle migrations are in sync with the schema
-
-### `deploy-web-api.yml` — push to `main` touching `apps/api`, `apps/web`, `packages/*`
-1. Run CI checks
-2. Record a D1 Time Travel restore point
-3. `wrangler d1 migrations apply kharcha --remote`
-4. Build web → `wrangler deploy` (single Worker: API + static assets)
-5. Post-deploy smoke test (`/api/health`)
-6. On failure: `wrangler rollback` to the previous Worker version (DB can be restored to the recorded point)
+### `ci-cd.yml` — one job, kept small and fast
+1. Every PR and push to `main`: install (cached pnpm) → lint → typecheck → unit tests
+2. Push to `main` only: build web → `wrangler d1 migrations apply kharcha --remote` → `wrangler deploy`
+3. Playwright + axe run locally (`pnpm --filter @kharcha/web e2e`), not in CI
+4. Recovery by hand: `wrangler rollback` for code, D1 Time Travel (30 days) for data
 
 ### `deploy-android.yml` — push to `main` touching `apps/mobile`, `packages/*`
 1. Compute Expo fingerprint of the native layer
