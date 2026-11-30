@@ -1,4 +1,4 @@
-// pnpm kharcha:seed-dev [--reset] [--email dev@kharcha.local]
+// pnpm kharcha:seed-dev [--reset] [--email test@kharcha.app]
 //
 // Fills the dev user with ≈3 cycles of realistic dummy data. Touches ONLY the
 // dev user: refuses an email that belongs to a real user, and every delete is

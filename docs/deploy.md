@@ -26,7 +26,7 @@ Run from the repo root, signed in to Wrangler (`pnpm --filter @kharcha/api exec 
    ```sh
    pnpm kharcha:create-user --email you@example.com --env prod
    pnpm kharcha:seed-dev
-   pnpm kharcha:create-user --email dev@kharcha.local --env dev
+   pnpm kharcha:create-user --email test@kharcha.app --env dev
    ```
 
 ## One database
