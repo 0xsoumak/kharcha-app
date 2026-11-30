@@ -1,0 +1,62 @@
+name: Backup D1
+
+# Weekly encrypted export of the D1 database to a private R2 bucket.
+# Retention: an R2 lifecycle rule on the bucket deletes backups after 84 days
+# (≈ the last 12). Wrangler can't list R2 objects, so pruning lives there.
+# Restore check: pnpm kharcha:backup --check <file> (see docs/deploy.md).
+on:
+  schedule:
+    - cron: "0 22 * * 6" # Sundays 03:30 IST
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Export, encrypt, upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BUCKET: kharcha-backups
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Export D1
+        working-directory: apps/api
+        run: pnpm exec wrangler d1 export kharcha --remote --output "$RUNNER_TEMP/kharcha.sql"
+
+      - name: Encrypt
+        id: encrypt
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          name="kharcha-$(date -u +%Y-%m-%dT%H%MZ).sql.khb"
+          pnpm -s kharcha:backup --encrypt "$RUNNER_TEMP/kharcha.sql" --out "$RUNNER_TEMP/$name"
+          rm -f "$RUNNER_TEMP/kharcha.sql"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to R2
+        working-directory: apps/api
+        env:
+          NAME: ${{ steps.encrypt.outputs.name }}
+        run: |
+          pnpm exec wrangler r2 object put "$BUCKET/$NAME" --remote \
+            --file "$RUNNER_TEMP/$NAME" --content-type application/octet-stream
+          echo "✓ Backed up to r2://$BUCKET/$NAME ($(du -h "$RUNNER_TEMP/$NAME" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"

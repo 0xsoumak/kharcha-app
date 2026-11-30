@@ -1,0 +1,46 @@
+version: 2
+updates:
+  - package-ecosystem: npm # covers pnpm workspaces + pnpm-lock.yaml
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
+    # Let new releases settle for two weeks before proposing them.
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      tooling:
+        patterns:
+          [
+            "eslint*",
+            "@eslint/*",
+            "typescript-eslint",
+            "prettier*",
+            "vitest",
+            "@vitest/*",
+            "turbo",
+            "@commitlint/*",
+            "husky",
+            "globals",
+          ]
+      react-router:
+        patterns: ["react-router", "@react-router/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      d3:
+        patterns: ["d3-*", "@types/d3-*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci

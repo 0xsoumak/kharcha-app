@@ -1,0 +1,7 @@
+{
+  "extends": "@kharcha/config/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node", "@cloudflare/workers-types"]
+  },
+  "include": ["src", "scripts", "drizzle.config.ts"]
+}

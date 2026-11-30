@@ -1,0 +1,44 @@
+{
+  "name": "kharcha",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@kharcha/web --filter=@kharcha/api",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint . && turbo run lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "db:generate": "pnpm --filter @kharcha/db db:generate",
+    "db:check": "pnpm --filter @kharcha/db db:check",
+    "db:migrate:local": "pnpm --filter @kharcha/api db:migrate:local",
+    "db:migrate:remote": "pnpm --filter @kharcha/api db:migrate:remote",
+    "kharcha:create-user": "tsx scripts/create-user.ts",
+    "kharcha:backup": "tsx scripts/backup.ts",
+    "kharcha:reset-auth": "tsx scripts/reset-auth.ts",
+    "kharcha:secrets": "tsx scripts/secrets.ts",
+    "kharcha:seed-dev": "tsx scripts/seed-dev.ts",
+    "prepare": "husky",
+    "preview": "pnpm --filter @kharcha/web build && pnpm --filter @kharcha/api dev"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@kharcha/config": "workspace:*",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "husky": "9.1.7",
+    "prettier": "3.10.1",
+    "tsx": "4.23.15",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

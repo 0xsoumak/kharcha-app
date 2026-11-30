@@ -1,0 +1,21 @@
+node_modules/
+build/
+dist/
+.turbo/
+.react-router/
+.wrangler/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+.expo/
+
+# Wrangler local secrets (apps/api) — PIN_PEPPER etc. Never commit.
+.dev.vars
+.dev.vars.*
+.e2e/
+test-results/
+playwright-report/
+**/e2e/.auth/

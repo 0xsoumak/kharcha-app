@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "@kharcha/config/tailwind/tokens.css";
+
+@layer base {
+  html {
+    background: var(--k-bg);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--k-bg);
+    color: var(--k-ink);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: var(--k-accent);
+    color: var(--k-on-accent);
+  }
+
+  /* One focus style everywhere: thick, accent-coloured, offset from the element. */
+  :focus-visible {
+    outline: 3px solid var(--k-accent);
+    outline-offset: 3px;
+  }
+
+  input,
+  button,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+/* Bordered controls: focus turns their own border accent and thickens it to
+   3px (2px border + 1px shadow), the same weight as the global focus outline:
+   one ring, never gray-inside-accent. Unlayered on purpose so it beats the
+   border-colour utilities (border-edge, hover:border-ink) on the element. */
+.field-focus:focus-visible,
+.field-focus:has(:focus-visible),
+.field-focus[data-popup-open] {
+  outline: none;
+  border-color: var(--k-accent);
+  box-shadow: 0 0 0 1px var(--k-accent);
+}
+
+@layer components {
+  /* Tactile press: buttons squash slightly under the finger/cursor. */
+  .press {
+    transition:
+      transform 180ms var(--ease-spring),
+      background-color 160ms ease,
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: 80ms;
+  }
+
+  /* Uppercase mono label: SPENT, DAY 23/30 … */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--k-muted);
+  }
+
+  /* Keyboard hint chip, like the (N) on the Add button. */
+  .kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding-inline: 0.25rem;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Wrong code/PIN: a short horizontal shake (off under reduced motion). */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@kharcha/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./app": "./src/app.ts",
+    "./auth-core": "./src/auth/core.ts",
+    "./testing": "./src/test/d1-sqlite.ts",
+    "./test-harness": "./src/test/harness.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "dev": "node -e \"require('fs').mkdirSync('../web/build/client',{recursive:true})\" && wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply kharcha --local",
+    "db:migrate:remote": "wrangler d1 migrations apply kharcha --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261116.1",
+    "@kharcha/config": "workspace:*",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "wrangler": "4.162.0"
+  },
+  "dependencies": {
+    "@kharcha/db": "workspace:*",
+    "@kharcha/shared": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.18",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@kharcha/charts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@kharcha/shared": "workspace:*",
+    "d3-sankey": "0.12.3",
+    "d3-scale": "4.0.3",
+    "d3-shape": "3.2.1"
+  },
+  "devDependencies": {
+    "@kharcha/config": "workspace:*",
+    "@types/d3-sankey": "0.12.5",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.2.0",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3"
+  }
+}

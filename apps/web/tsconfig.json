@@ -1,0 +1,16 @@
+{
+  "extends": "@kharcha/config/tsconfig/react.json",
+  "include": [
+    "app",
+    "e2e",
+    ".react-router/types/**/*",
+    "vite.config.ts",
+    "react-router.config.ts",
+    "playwright.config.ts"
+  ],
+  "compilerOptions": {
+    // workers-types: the API source is type-checked through @kharcha/api-client.
+    "types": ["vite/client", "@cloudflare/workers-types", "node"],
+    "rootDirs": [".", "./.react-router/types"]
+  }
+}

@@ -1,0 +1,76 @@
+/*
+ * Kharcha design tokens (Tailwind v4 preset), shared by web and mobile. Dark only.
+ * Theme (data-theme on <html>): charcoal | amoled
+ * Accent (data-accent on <html>): lime | tangerine | sky | bubblegum | lavender | sun
+ *
+ * Contrast (WCAG 2.2), checked against every surface in both themes:
+ *   ink ≥ 13.7:1, muted ≥ 6.3:1, accents ≥ 7.0:1, near/over ≥ 5.9:1,
+ *   edge (control borders) ≥ 3.3:1, on-accent text ≥ 7.4:1.
+ */
+
+@theme {
+  --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-bg: var(--k-bg);
+  --color-surface: var(--k-surface);
+  --color-raised: var(--k-raised);
+  --color-line: var(--k-line);
+  --color-edge: var(--k-edge);
+  --color-ink: var(--k-ink);
+  --color-muted: var(--k-muted);
+  --color-accent: var(--k-accent);
+  --color-on-accent: var(--k-on-accent);
+  --color-near: var(--k-near);
+  --color-over: var(--k-over);
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Charcoal (default) */
+  --k-bg: #121212;
+  --k-surface: #1c1c1c;
+  --k-raised: #262626;
+  --k-line: #2e2e2e; /* decorative dividers only */
+  --k-edge: #767676; /* control boundaries, ≥ 3:1 */
+  --k-ink: #f4f4f1;
+  --k-muted: #a8a8a3;
+
+  /* Accent (default lime) and fixed status colours */
+  --k-accent: #c8f04a;
+  --k-on-accent: #121212;
+  --k-near: #ffb547;
+  --k-over: #ff7a6b;
+}
+
+:root[data-theme="amoled"] {
+  --k-bg: #000000;
+  --k-surface: #0e0e0e;
+  --k-raised: #1a1a1a;
+  --k-line: #2a2a2a;
+}
+
+:root[data-accent="lime"] {
+  --k-accent: #c8f04a;
+}
+:root[data-accent="tangerine"] {
+  --k-accent: #ff9b54;
+}
+:root[data-accent="sky"] {
+  --k-accent: #6cc6ff;
+}
+:root[data-accent="bubblegum"] {
+  --k-accent: #ff8ad0;
+}
+:root[data-accent="lavender"] {
+  --k-accent: #b9a2ff;
+}
+:root[data-accent="sun"] {
+  --k-accent: #ffd84d;
+}

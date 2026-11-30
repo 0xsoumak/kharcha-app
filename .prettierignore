@@ -1,0 +1,14 @@
+node_modules
+build
+dist
+coverage
+.react-router
+.wrangler
+.turbo
+.expo
+pnpm-lock.yaml
+*.md
+.e2e
+playwright-report
+test-results
+**/e2e/.auth

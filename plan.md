@@ -1,0 +1,287 @@
+# Kharcha — Build Plan
+
+Phased checklist derived from [architecture.md](architecture.md). Each phase ends with a **Done when** check that has to pass before moving on.
+
+---
+
+## Phase 0 — Web UI prototype (dummy data)
+
+Finalise the look and UX in the real web app against an in-memory mock API (`apps/web/app/data/`), then swap the mock for the Hono client.
+
+- [x] Minimal workspace: `apps/web` + `packages/shared` (money, dates, cycles, summary math)
+- [x] Design tokens: dark only — Charcoal / AMOLED backgrounds, 6 accents, contrast-checked (all ≥ AA)
+- [x] Fonts: Bricolage Grotesque (UI) + JetBrains Mono (labels, shortcuts)
+- [x] App shell: desktop rail, mobile tab bar, skip link, `N` add / `H` hide-amounts shortcuts, DEV badge
+- [x] Overview: cycle switcher, spent hero + pace meter, income / kept / forecast, categories, recent
+- [x] Add entry dialog: type, amount, category, method, date, note, Undo toast
+- [x] Settings → Appearance: background, accent, hide amounts
+- [x] Upgrade to React Router 8
+- [x] Edit entry (tap any row) with Delete + Undo
+- [x] Activity: search (`/`), filters in URL, grouped by day, optimistic delete + Undo, load more
+- [x] Simplified: removed Transfer, refunds and "Cashback & refunds" — Kharcha tracks money in, money out, investing and budgets only
+- [x] Activity filters: custom date range (calendar popovers) and minimum amount (₹1k+ … ₹50k+)
+- [x] Overview reorder: hero → Recent / Categories / Investing → one collapsible "Charts" section (remembered; closed by default on phones)
+- [x] Budgets → Limits: overall cap + per-category, inline edit, effective from current cycle
+- [x] Budgets → Categories: add, rename, fixed/flexible, reorder, archive/restore
+- [x] Categories screen: emoji per category, Flex/Fixed toggle, drag-to-reorder (dnd-kit, keyboard accessible), archive/restore
+- [x] Starting category set (19 spending, 6 income) with emojis
+- [x] Overview charts (custom SVG, theme-matched): Pace, Day by day, Weekly rhythm — hover + keyboard + table view
+- [x] Overview: "Where it went" donut by category, Day-by-day calendar heatmap
+- [x] Animations trimmed to the ones that give feedback (dialogs, toast, type switch, hero count-up + bar)
+- [x] Settings: cycle start day, devices + sign out device, change PIN, backup codes, re-link authenticator, Android auto-lock, CSV export, sign out
+- [x] Sign-in flow: email → authenticator → PIN, Welcome back (PIN only), backup code + forced re-link, Forgot PIN, lockouts/cooldown (mock auth in `app/data/auth.ts`)
+- [x] Overview: "Money in, money out" flow chart (Income → Fixed / Everyday / Kept → categories); category bars share a scale with a budget marker line
+- [x] Overview hero: one compact card (spent vs cap + status, meter, left/day, income, kept %, forecast)
+- [x] Charts moved to d3 maths (`packages/charts`); ECharts dropped
+- [x] Investments: "Invest" entry type with "where" categories; not spending, reduces Kept; Investing card, Invested bucket in money flow, Activity filter/totals
+- [ ] Review pass on every screen with the user
+- [ ] Empty / error / loading states reviewed on every screen
+
+---
+
+## Phase 1 — Scaffold
+
+- [x] Init git repo, `.gitignore`, `.editorconfig`, `.nvmrc`
+- [x] pnpm workspaces (`pnpm-workspace.yaml`) + Turborepo (`turbo.json`)
+- [x] Create empty workspaces: `apps/api`, `apps/web`, `apps/mobile`, `packages/shared`, `packages/api-client`, `packages/charts`, `packages/db`, `packages/config`
+- [x] `packages/config`: base tsconfig (strict), ESLint, Prettier, Tailwind preset with design tokens (`tailwind/tokens.css`, Tailwind v4 CSS)
+- [x] Vitest set up at the workspace level
+- [x] Root scripts: `lint`, `typecheck`, `test`, `build`, `dev`
+- [x] `scripts/` folder wired to root `pnpm kharcha:*` commands
+- [x] `ci.yml` skeleton: install (cached pnpm) → lint → typecheck → test
+- [x] Conventional commits (commitlint + husky `commit-msg` hook, checked in CI on PRs) + Dependabot config (14-day cooldown, grouped)
+- [ ] GitHub repo created, branch protection on `main` (CI required)
+
+**Done when:** `pnpm lint && pnpm typecheck && pnpm test` passes locally and in CI on an empty monorepo.
+
+---
+
+## Phase 2 — Shared foundations (`packages/shared`)
+
+- [x] Money helpers: integer paise ↔ display (INR formatting), signed amounts
+- [x] Date helpers: `Asia/Kolkata` local dates (`YYYY-MM-DD`), UTC timestamps
+- [x] Cycle math: cycle for a date, cycle start/end, days elapsed/total, start day beyond month length → last day of month
+- [x] Pace and forecast formulas (fixed spend + flexible run-rate) — `pace.ts`: forecast, steady pace, days left, daily allowance
+- [x] Constants: payment methods, transaction types, category kinds/natures
+- [x] Default categories list
+- [x] Zod schemas for all API inputs/outputs (auth, transactions, categories, budgets, settings, summary) + structured error shape; entity types inferred from schemas, summary interfaces checked against them at compile time
+- [x] Unit tests: cycle edge cases (31st, Feb, leap year, year rollover), forecast, money formatting, schemas
+
+**Done when:** cycle math and schemas are covered by unit tests and imported cleanly by another workspace.
+
+---
+
+## Phase 3 — Database (`packages/db`)
+
+- [x] Drizzle schema — identity: `users`, `devices`, `sessions`, `backup_codes`, `auth_attempts`
+- [x] Drizzle schema — `settings`
+- [x] Drizzle schema — money: `categories`, `transactions`, `budgets` (CHECK constraints mirror the Zod rules)
+- [x] `user_id` on every table (except `auth_attempts`, keyed by `pin:<user>`/`ip:<ip>`); category and device references are composite `(user_id, id)` foreign keys, so rows can't point at another user's data
+- [x] Indexes (transactions by date with partial `deleted_at IS NULL`, by category, budgets effective-dating, token hashes)
+- [x] Generate first migration; apply to Wrangler local D1
+- [x] Create remote D1 database `kharcha` (free tier) and bind in `wrangler.toml` (binding `DB`)
+- [x] Dev seed: ≈3 cycles of realistic data — budgets under/near/over limit, mixed payment methods, no-spend days
+- [x] `pnpm kharcha:seed-dev [--reset] [--remote]` — wipes and re-seeds **only** the dev user
+- [x] CI step: check Drizzle migrations are in sync with schema (`pnpm db:check`)
+
+**Done when:** local D1 has both users with migrations applied, and dev seed reset leaves prod rows untouched.
+
+---
+
+## Phase 4 — Auth
+
+### Crypto and primitives
+- [x] PIN hash: `HMAC-SHA256(PIN_PEPPER, user_id ‖ pin)` + constant-time compare
+- [x] TOTP (RFC 6238: 6 digits, 30 s, SHA-1, ±1 step) with replay protection via `totp_last_step`
+- [x] TOTP secret encryption with AES-GCM (`TOTP_ENC_KEY`)
+- [x] Random 32-byte device/session tokens, stored as `HMAC(TOKEN_HMAC_KEY, token)`
+- [x] Backup codes: generate 8, store hashed, single-use
+
+### API endpoints
+- [x] `POST /auth/start` → `totp` or `pin` (no email enumeration)
+- [x] `POST /auth/totp` → short-lived challenge
+- [x] `POST /auth/backup-code` → challenge + forces authenticator re-link
+- [x] `POST /auth/pin` → session (+ device token for new device)
+- [x] `POST /auth/logout`, `GET /auth/me`
+- [x] `GET/DELETE /devices`, `/devices/:id` (revoke kills sessions)
+- [x] `POST /security/pin`, `/security/backup-codes`, `/security/totp/relink`
+
+### Sessions and protection
+- [x] Web: cookies `HttpOnly; Secure; SameSite=Strict; Path=/api`, 30 min idle / 12 h absolute
+- [x] Android: bearer tokens, 30-day sessions
+- [x] Device trust: 180 days, refreshed on use
+- [x] CSRF: require `X-Kharcha: 1` on mutating requests
+- [x] Lockouts: 5 wrong PINs → device untrusted; 5 wrong TOTP in 15 min → 15 min cooldown
+- [x] Per-IP throttling on auth endpoints (`auth_attempts`)
+- [x] Auth middleware that scopes every request to `user_id`
+
+### CLI
+- [x] `pnpm kharcha:create-user --email … --env prod|dev` — set PIN, show TOTP QR, confirm code, print backup codes
+- [x] CLI reset for "lost everything"
+- [x] `pnpm kharcha:secrets` — writes `apps/api/.dev.vars` locally
+- [ ] Worker secrets set via `wrangler secret put`: `PIN_PEPPER`, `TOTP_ENC_KEY`, `TOKEN_HMAC_KEY` (`pnpm kharcha:secrets --remote`; save the printed values)
+- [ ] Create the prod user locally (`pnpm kharcha:create-user --email … --env prod`)
+
+### Tests
+- [x] All flows: new device, trusted device, forgot PIN, lost authenticator
+- [x] Lockouts, throttling, TOTP replay, device revocation
+- [x] CPU check: auth requests stay well under 10 ms
+
+**Done when:** both users can sign in end-to-end against local D1 and all auth tests pass.
+
+> Tests run in Node against the real migrations on `node:sqlite` (`apps/api/src/test/d1-sqlite.ts`), not the Workers Vitest pool: `@cloudflare/vitest-pool-workers` only supports Vitest 4. The flow was also checked by hand in `wrangler dev` against local D1.
+
+---
+
+## Phase 5 — Core API
+
+- [x] Hono app structure, `/api` base, structured errors, request IDs (done in Phase 4)
+- [x] `GET /api/health`
+- [x] Transactions: list (filters: cycle or custom date range, type, category, method, min amount, search; cursor pagination), create, edit, soft delete, restore
+- [x] Categories: list, create, edit, archive (never delete if used)
+- [x] Budgets: `GET /budgets?cycle=` (effective-dated lookup), `PUT /budgets` (new row, history untouched)
+- [x] Summary: spent, income, kept, per-category vs budget, pace, forecast, running daily total — all SQL aggregates
+- [x] Settings: get/patch (cycle start day, auto-lock, hide amounts default)
+- [x] `GET /export.csv`
+- [x] Rules enforced: amounts > 0, category required and of the matching kind
+- [x] Daily Cron Trigger: purge soft-deleted (>30 days), expired sessions, old auth counters (batched)
+- [x] `packages/api-client`: Hono RPC client (`hc`) + TanStack Query hooks
+- [x] API tests: user scoping (dev can never read prod), budget effective-dating, summary math, pagination, CSV
+
+**Done when:** every endpoint is covered by tests against local D1 and types flow to `api-client` without codegen.
+
+> Same test setup as Phase 4 (real migrations on `node:sqlite`). The summary test checks the SQL-aggregated `/summary` against `computeSummary` on the full dev seed for four cycles; both now share `buildSummary` in `@kharcha/shared`. The window-function limit lookup and row-value cursor were also run against Wrangler local D1, and the cron handler via `wrangler dev --test-scheduled`. Extra endpoints beyond the table: `PUT /categories/order` and `DELETE /categories/:id` (unused categories only). `/insights/cycles` and `/insights/weekdays` (Overview history and weekday charts) were added in Phase 6.
+
+
+---
+
+## Phase 6 — Web app
+
+### Setup
+- [x] React Router v8 SPA mode + Vite, served by the Worker as static assets (`run_worker_first: ["/api/*"]`, SPA fallback)
+- [x] Tailwind (shared preset) + Base UI + Motion
+- [x] TanStack Query provider, global error/retry handling
+- [x] `prefers-reduced-motion` respected globally
+- [x] Hashed assets with long cache, `index.html` not cached
+- [x] Mock API removed: screens use `@kharcha/api-client` (`app/lib/api.ts`, `app/data/hooks.ts`)
+- [x] `/insights/cycles` and `/insights/weekdays` endpoints (maths in `@kharcha/shared` `insights.ts`)
+
+### Screens
+- [x] Sign-in: email → authenticator code → PIN; "Welcome back" PIN-only on trusted device
+- [x] Overview: cycle summary, pace, forecast, category bars
+- [x] Add/edit entry (expense, income, investment) + quick-add keyboard shortcut
+- [x] Transactions list with filters, search, pagination, optimistic delete + Undo
+- [x] Budgets: overall cap + per-category soft limits
+- [x] Categories management (edit, reorder, archive)
+- [x] Settings: cycle start day, auto-lock, devices list + revoke, change PIN, backup codes, re-link authenticator, CSV export
+- [x] Hide-amounts toggle (stored per device; new devices start from the account's "Hide amounts on new devices")
+- [x] DEV badge when signed in as dev user
+
+### Charts
+- [x] `packages/charts`: pure d3 layouts (pace, weekday, donut, heatmap, money flow) — no DOM, shared with Android
+- [x] Unit tests for the chart layouts (Vitest)
+- [ ] Charts usable at phone width and by touch (tap selects; tap elsewhere clears), checked on a real phone
+
+### Tests
+- [x] Playwright: sign-in, add/edit/undo, budgets, export
+- [x] axe checks on every main screen
+- [x] Add web build + Playwright + axe to `ci.yml`
+
+**Done when:** full web flow works locally against the Worker, Playwright + axe pass in CI.
+
+> Local dev: `pnpm dev` runs Vite (proxying `/api` to `wrangler dev` on :8787) and the Worker side by side; `pnpm preview` builds the web app and serves everything from the Worker. E2E (`pnpm --filter @kharcha/web e2e`) builds a throwaway D1 in `apps/web/.e2e` with its own secrets and two test users (`e2e/fixtures.ts`, known authenticator secrets so tests make real codes), so it never touches your local database. Session handling: the session lives in HttpOnly cookies, so the shell's loader asks `/auth/me`; any 401 with reason `expired`/`untrusted` from the query cache ends the session once and returns to sign-in. The browser remembers only the last email (for "Welcome back"). "Describe it" still parses on-device with `parseEntryText`.
+
+---
+
+## Phase 7 — Web + API deploy pipeline
+
+- [ ] GitHub environment `production` with `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+- [x] `deploy-web-api.yml` on push to `main` (paths: `apps/api`, `apps/web`, `packages/*`), after CI
+- [x] Record D1 Time Travel restore point before migrations
+- [x] `wrangler d1 migrations apply kharcha --remote`
+- [x] Build web → `wrangler deploy` (single Worker)
+- [x] Post-deploy smoke test on `/api/health` (and `/`)
+- [x] Auto `wrangler rollback` on failure (only once the new version is live)
+- [ ] R2 bucket (private) + `BACKUP_ENCRYPTION_KEY` (`pnpm kharcha:backup --new-key`)
+- [x] `backup.yml`: weekly + manual — export → encrypt (AES-256-GCM) → upload; R2 lifecycle keeps 84 days (≈ last 12)
+- [x] `pnpm kharcha:backup --check`: restore into a throwaway local D1 (verified on a local export)
+- [ ] Create prod user via CLI against remote D1; seed dev user remotely
+- [ ] Test a restore from a real R2 backup once
+- [ ] First live run: a merge to `main` deploys; runbook in `docs/deploy.md`
+
+**Done when:** a merge to `main` deploys to `workers.dev`, prod sign-in works, and a backup lands in R2.
+
+---
+
+## Phase 8 — Android app
+
+### Setup
+- [ ] Expo + Expo Router, NativeWind (shared preset), Reanimated
+- [ ] Wire `shared`, `api-client`, `charts` packages (Metro monorepo config)
+- [ ] `EXPO_PUBLIC_API_URL`, `runtimeVersion: { policy: "fingerprint" }`
+- [ ] Bearer token auth; tokens in `expo-secure-store`
+
+### Security
+- [ ] App lock with `expo-local-authentication` on launch and after `auto_lock_seconds` in background
+- [ ] "Use PIN" fallback
+- [ ] `expo-screen-capture`: hide in recents, block screenshots
+
+### Screens
+- [ ] Sign-in (email → authenticator → PIN)
+- [ ] Overview with charts (`react-native-svg` drawing `@kharcha/charts` layouts; TalkBack labels + readouts)
+- [ ] Add/edit entry
+- [ ] Transactions list
+- [ ] Budgets
+- [ ] Settings (incl. devices, PIN, hide amounts)
+- [ ] DEV badge
+
+### Online-only handling
+- [ ] Network status detection
+- [ ] Failed saves keep the form filled with a retry action
+
+### Checks
+- [ ] Typecheck + `expo-doctor` added to `ci.yml`
+- [ ] Manual QA on device: biometric lock, secure storage, screenshot blocking
+
+**Done when:** a preview APK installed on the phone can sign in, add entries and lock/unlock with fingerprint.
+
+---
+
+## Phase 9 — Android pipeline
+
+- [ ] `EXPO_TOKEN` in GitHub `production` environment
+- [ ] EAS `preview` profile with `buildType: apk`
+- [ ] `deploy-android.yml` on push to `main` (paths: `apps/mobile`, `packages/*`)
+- [ ] Compute Expo fingerprint
+- [ ] Native change → `eas build --platform android --profile preview`, APK link in run summary
+- [ ] JS-only change → `eas update --channel production`
+- [ ] `workflow_dispatch` to force a fresh APK build
+- [ ] Verify an OTA update reaches the installed app
+
+**Done when:** a JS-only change reaches the phone via OTA, and a native change produces a new APK link.
+
+---
+
+## Phase 10 — Hardening
+
+- [ ] Performance: bundle size check, lazy routes, D1 query plans use indexes, Worker CPU per request
+- [ ] Accessibility audit: keyboard, screen reader (web + TalkBack), contrast, focus states
+- [ ] Empty states for every screen (new prod user with no data)
+- [ ] Error states: offline, server errors, expired sessions, lockouts
+- [ ] Free-tier review against the budget table (no polling, no SSR, requests/day)
+- [ ] Security review: user scoping, token handling, CSRF, rate limits, secrets
+- [ ] Changelog generation from conventional commits
+
+**Done when:** v1 is in daily use on web and Android with no known blocking issues.
+
+---
+
+## Later phases (post-v1)
+
+- [ ] Insights page — cycle-over-cycle, daily rhythm, weekdays, payment methods
+- [x] "Describe it" mode in the Add dialog: text → draft → the normal form pre-filled for review (never saves unseen; unknown fields left empty and flagged). Rule-based `parseEntryText` in `@kharcha/shared` behind mock `parseEntry` (`POST /entries/parse`)
+- [ ] AI entry backend: `/entries/parse` on Workers AI, falling back to `parseEntryText`; store `source: ai` + `raw_input` on save
+- [ ] Unit tests for `parseEntryText`
+- [ ] Investments
+- [ ] Receipt / screenshot parsing
+- [ ] Offline-first mobile
