@@ -14,7 +14,7 @@ Run from the repo root, signed in to Wrangler (`pnpm --filter @kharcha/api exec 
 2. **Cloudflare API token** (dash → My Profile → API Tokens → Create custom token), account-scoped:
    - Workers Scripts: Edit
    - D1: Edit
-3. **GitHub environment `production`** (repo → Settings → Environments) with secrets
+3. **Repository secrets** (repo → Settings → Secrets and variables → Actions):
    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 4. **First deploy**: run "Deploy web + API" from the Actions tab (or merge to `main`).
 5. **Worker secrets** (once, after the Worker exists). Save the printed values; the CLI needs them:

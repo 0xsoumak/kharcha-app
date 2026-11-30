@@ -297,7 +297,7 @@ Per cycle, computed in SQL (aggregations, never row-by-row in JS):
 
 ## 13. CI/CD (GitHub Actions)
 
-### Secrets (GitHub → environment `production`)
+### Secrets (GitHub → repository secrets)
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN` (and `BACKUP_ENCRYPTION_KEY` once scheduled backups land).
 Worker runtime secrets are set once with `wrangler secret put` and never pass through CI.
 

@@ -195,7 +195,7 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 
 ## Phase 7 — Web + API deploy pipeline
 
-- [ ] GitHub environment `production` with `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+- [ ] Repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
 - [x] `ci-cd.yml`: one job — lint, typecheck, test; on `main` also migrate + deploy
 - [x] Record D1 Time Travel restore point before migrations
 - [x] `wrangler d1 migrations apply kharcha --remote`
