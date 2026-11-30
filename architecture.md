@@ -113,7 +113,7 @@ kharcha/
   - `dev` — realistic dummy data (≈3 cycles of transactions, budgets under/near/over limit, mixed payment methods, some no-spend days)
 - Every table carries `user_id`; every query is scoped to the authenticated user. The two users never see each other's data.
 - Users are flagged `is_dev`; clients show a persistent **DEV** badge when signed in as the dev user.
-- **Local development** uses Wrangler's local D1 (an automatic on-disk SQLite copy) with the same two users seeded. Schema changes are always tried locally first.
+- **Local development** uses the same remote D1 (`remote = true` on the binding); test by signing in as the dev user. There is no local copy, so a migration is live once `pnpm db:migrate` runs. Automated tests use their own throwaway databases (SQLite for API tests, a scratch local D1 for e2e).
 - Scripts:
   - `pnpm kharcha:create-user --email … --env prod|dev` — creates user, sets PIN, shows TOTP QR, confirms a code, prints backup codes
   - `pnpm kharcha:seed-dev [--reset]` — wipes and re-seeds **only** the dev user (CLI only, never exposed via API)

@@ -1,5 +1,5 @@
 // Runs the API workspace's Wrangler (so it picks up apps/api/wrangler.toml and
-// its local D1 state) without going through a shell — SQL never gets
+// the remote D1 binding) without going through a shell — SQL never gets
 // re-quoted by cmd.exe or sh.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,6 @@ const WRANGLER_BIN = join(
   "bin/wrangler.js",
 );
 
-export type Target = "local" | "remote";
 export const DATABASE = "kharcha";
 
 function run(
@@ -37,8 +36,8 @@ function run(
 }
 
 /** Runs a read query and returns its rows. */
-export function d1Query<T>(target: Target, sql: string): T[] {
-  const out = run(["d1", "execute", DATABASE, `--${target}`, "--json", "--command", sql], {
+export function d1Query<T>(sql: string): T[] {
+  const out = run(["d1", "execute", DATABASE, "--remote", "--json", "--command", sql], {
     quiet: true,
   });
   const parsed = JSON.parse(out) as { results: T[] }[];
@@ -46,25 +45,24 @@ export function d1Query<T>(target: Target, sql: string): T[] {
 }
 
 /** Runs a SQL script (many statements) from a temporary file. */
-export function d1ExecFile(target: Target, sql: string): void {
+export function d1ExecFile(sql: string): void {
   const dir = mkdtempSync(join(tmpdir(), "kharcha-"));
   const file = join(dir, "script.sql");
   try {
     writeFileSync(file, sql, "utf8");
-    run(["d1", "execute", DATABASE, `--${target}`, "--yes", "--file", file]);
+    run(["d1", "execute", DATABASE, "--remote", "--yes", "--file", file]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
 /** Fails with a helpful message when the tables don't exist yet. */
-export function requireMigrated(target: Target): void {
+export function requireMigrated(): void {
   try {
-    d1Query(target, "SELECT 1 FROM users LIMIT 1");
+    d1Query("SELECT 1 FROM users LIMIT 1");
   } catch {
     fail(
-      `The ${target} database isn't set up. Run \`pnpm db:migrate:${target}\` first` +
-        (target === "remote" ? " (and check database_id in apps/api/wrangler.toml)." : "."),
+      "The database isn't set up. Run `pnpm db:migrate` first (and check database_id in apps/api/wrangler.toml).",
     );
   }
 }

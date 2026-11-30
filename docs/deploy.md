@@ -16,18 +16,26 @@ Run from the repo root, signed in to Wrangler (`pnpm --filter @kharcha/api exec 
    - D1: Edit
 3. **Repository secrets** (repo → Settings → Secrets and variables → Actions):
    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. **First deploy**: run "Deploy web + API" from the Actions tab (or merge to `main`).
-5. **Worker secrets** (once, after the Worker exists). Save the printed values; the CLI needs them:
+4. **First deploy**: merge to `main` (CI/CD migrates the database and deploys).
+5. **Secrets** (once). Writes `apps/api/.dev.vars` and sets the same values on the Worker, so
+   `pnpm dev`, the CLI and production agree. Keep a copy of `.dev.vars` in your password manager.
    ```sh
-   pnpm kharcha:secrets --remote
+   pnpm kharcha:secrets
    ```
-6. **Users** against the remote D1, with those three secrets in the environment
-   (`PIN_PEPPER`, `TOTP_ENC_KEY`, `TOKEN_HMAC_KEY`):
+6. **Users**:
    ```sh
-   pnpm kharcha:create-user --email you@example.com --env prod --remote
-   pnpm kharcha:seed-dev --remote
-   pnpm kharcha:create-user --email dev@kharcha.local --env dev --remote
+   pnpm kharcha:create-user --email you@example.com --env prod
+   pnpm kharcha:seed-dev
+   pnpm kharcha:create-user --email dev@kharcha.local --env dev
    ```
+
+## One database
+
+There's no local database: `pnpm dev` and every `kharcha:*` command use the deployed D1
+(`remote = true` in `apps/api/wrangler.toml`). Sign in locally with the dev user to test; the
+real user's data is in the same database, so take care with anything that writes. A schema
+change is live as soon as you run `pnpm db:migrate`. The e2e tests still use their own throwaway
+database (`apps/web/e2e/server.ts`).
 
 ## What a deploy does
 

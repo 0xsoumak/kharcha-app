@@ -81,7 +81,7 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 - [x] Generate first migration; apply to Wrangler local D1
 - [x] Create remote D1 database `kharcha` (free tier) and bind in `wrangler.toml` (binding `DB`)
 - [x] Dev seed: ≈3 cycles of realistic data — budgets under/near/over limit, mixed payment methods, no-spend days
-- [x] `pnpm kharcha:seed-dev [--reset] [--remote]` — wipes and re-seeds **only** the dev user
+- [x] `pnpm kharcha:seed-dev [--reset]` — wipes and re-seeds **only** the dev user
 - [x] CI step: check Drizzle migrations are in sync with schema (`pnpm db:check`)
 
 **Done when:** local D1 has both users with migrations applied, and dev seed reset leaves prod rows untouched.
@@ -118,8 +118,8 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 ### CLI
 - [x] `pnpm kharcha:create-user --email … --env prod|dev` — set PIN, show TOTP QR, confirm code, print backup codes
 - [x] CLI reset for "lost everything"
-- [x] `pnpm kharcha:secrets` — writes `apps/api/.dev.vars` locally
-- [ ] Worker secrets set via `wrangler secret put`: `PIN_PEPPER`, `TOTP_ENC_KEY`, `TOKEN_HMAC_KEY` (`pnpm kharcha:secrets --remote`; save the printed values)
+- [x] `pnpm kharcha:secrets` — writes `apps/api/.dev.vars` and sets the same values on the Worker
+- [ ] Run `pnpm kharcha:secrets` once after the first deploy (one database: `pnpm dev` uses the remote D1)
 - [ ] Create the prod user locally (`pnpm kharcha:create-user --email … --env prod`)
 
 ### Tests

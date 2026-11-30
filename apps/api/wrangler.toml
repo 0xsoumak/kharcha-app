@@ -12,11 +12,14 @@ directory = "../web/build/client"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
+# The one database. `pnpm dev` talks to it too (remote = true): there is no local
+# copy, so local sign-in uses the real users. Migrations: pnpm db:migrate.
 [[d1_databases]]
 binding = "DB"
 database_name = "kharcha"
 database_id = "5ab4e504-22d2-4a37-9013-5d2b62ba7755"
 migrations_dir = "../../packages/db/migrations"
+remote = true
 
 # Daily maintenance (src/maintenance.ts) at 03:00 IST.
 [triggers]
