@@ -22,7 +22,7 @@
     "@kharcha/config": "workspace:*",
     "@types/node": "24.19.4",
     "eslint": "10.16.0",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "wrangler": "4.162.0"
   },
   "dependencies": {
