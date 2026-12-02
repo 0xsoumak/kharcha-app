@@ -50,7 +50,7 @@ export function MoneyFlow({ s, style }: { s: CycleSummary; style?: CSSProperties
     nodePadding: 14,
     plotHeight: narrow ? 260 : 300,
     midLabel: 46,
-    leafLabel: 40,
+    leafLabel: 42,
   });
   const nodes = m?.nodes ?? [];
   const { index, setIndex, containerProps } = useChartCursor(nodes.length, null, 0);
@@ -225,12 +225,12 @@ export function MoneyFlow({ s, style }: { s: CycleSummary; style?: CSSProperties
                       style={{ left, top, maxWidth: Math.max(48, maxW) }}
                     >
                       <span
-                        className={`truncate font-semibold ${narrow ? "text-[0.8rem]" : "text-sm"}`}
+                        className={`truncate font-semibold ${narrow ? "text-[0.8125rem]" : "text-sm"}`}
                       >
                         {n.emoji && <span>{n.emoji} </span>}
                         {n.name}
                       </span>
-                      <span className="truncate text-[0.78rem] text-muted">
+                      <span className="truncate text-[0.8125rem] text-muted">
                         <Amount paise={n.paise} round className="text-ink/90" />{" "}
                         <span className="font-mono">{pctOf(n.paise, m.base)}</span>
                       </span>

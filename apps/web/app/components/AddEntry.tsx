@@ -16,7 +16,7 @@ import {
   type Transaction,
   type TxType,
 } from "@kharcha/shared";
-import { LayoutGroup, motion } from "motion/react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
   createContext,
   use,
@@ -37,6 +37,7 @@ import {
   useDeleteTransaction,
   useFailToast,
   useParseEntry,
+  useRecentTransactions,
   useRestoreTransaction,
   useUpdateTransaction,
 } from "../data/hooks";
@@ -215,6 +216,15 @@ function AddEntryDialog({
   }
 
   const categories = useCategories();
+  // How often each category was used lately, so the usual ones come first.
+  const recent = useRecentTransactions(100);
+  const usage = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of recent.data ?? [])
+      if (t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
+    return counts;
+  }, [recent.data]);
+  const [allCategories, setAllCategories] = useState(false);
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const remove = useDeleteTransaction();
@@ -233,6 +243,7 @@ function AddEntryDialog({
     if (openKey) {
       setForm(initialForm(lastMethod, editing));
       setErrors({});
+      setAllCategories(false);
     }
   }
 
@@ -251,6 +262,7 @@ function AddEntryDialog({
 
   const kind = categoryKindFor(form.type);
   const visibleCategories = (categories.data ?? []).filter((c) => c.kind === kind);
+  const chips = rankCategoryChips(visibleCategories, usage, allCategories, form.categoryId);
   const paise = parseRupeesToPaise(form.amount);
   const today = getToday();
   const occurredOn =
@@ -326,6 +338,7 @@ function AddEntryDialog({
   function changeType(type: TxType) {
     setForm((f) => ({ ...f, type, categoryId: null }));
     setErrors((e) => ({ ...e, category: undefined }));
+    setAllCategories(false);
   }
 
   async function submit(addAnother: boolean) {
@@ -335,7 +348,7 @@ function AddEntryDialog({
       next.category = form.type === "investment" ? "Pick where it’s invested." : "Pick a category.";
     setErrors(next);
     if (next.amount) return amountRef.current?.focus();
-    if (next.category) return document.getElementById(`cat-${visibleCategories[0]?.id}`)?.focus();
+    if (next.category) return document.getElementById(`cat-${chips.shown[0]?.id}`)?.focus();
 
     const input = {
       type: form.type,
@@ -386,12 +399,40 @@ function AddEntryDialog({
 
   const saveLabel = editing ? "Save changes" : paise ? `Save ${formatPaise(paise)}` : "Save";
 
+  function setAmount(amount: string) {
+    set("amount", amount);
+    if (errors.amount) setErrors((er) => ({ ...er, amount: undefined }));
+  }
+
+  /**
+   * Digits typed anywhere in the form go into the amount, so you can pick a
+   * category first and then just type the number. Text fields, dropdowns and
+   * pop-ups (the date picker) keep their keys.
+   */
+  function typeIntoAmount(e: KeyboardEvent<HTMLDivElement>) {
+    if (view !== "form" || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    const el = e.target as HTMLElement;
+    // React bubbles events out of portals too; only keys from inside this sheet count.
+    if (el === amountRef.current || !e.currentTarget.contains(el)) return;
+    const textual =
+      el.isContentEditable ||
+      el.tagName === "TEXTAREA" ||
+      el.tagName === "SELECT" ||
+      (el.tagName === "INPUT" && !["radio", "checkbox"].includes((el as HTMLInputElement).type));
+    if (textual || el.closest('[role="combobox"],[role="listbox"],[role="menu"]')) return;
+    const next = applyAmountKey(form.amount, e.key);
+    if (next == null) return;
+    e.preventDefault();
+    setAmount(next);
+  }
+
   return (
     <Dialog.Root open={open} onOpenChange={(o) => onOpenChange(o)}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup
           initialFocus={view === "describe" ? describeRef : amountRef}
+          onKeyDown={typeIntoAmount}
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[100dvh] flex-col rounded-t-[2rem] border-t-2 border-line bg-surface shadow-2xl transition-[transform,opacity] duration-300 ease-(--ease-out-quint) data-[ending-style]:translate-y-8 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-full md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[calc(100dvh-4rem)] md:w-[min(36rem,calc(100vw-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[2rem] md:border-2 md:data-[ending-style]:translate-y-[-48%] md:data-[starting-style]:translate-y-[-46%] md:data-[starting-style]:opacity-0"
         >
           <form
@@ -522,21 +563,12 @@ function AddEntryDialog({
                       <span aria-hidden="true" className="text-3xl font-bold text-muted">
                         ₹
                       </span>
-                      <input
+                      <AmountInput
                         ref={amountRef}
-                        id="amount"
-                        name="amount"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="0"
                         value={form.amount}
-                        onChange={(e) => {
-                          set("amount", e.target.value);
-                          if (errors.amount) setErrors((er) => ({ ...er, amount: undefined }));
-                        }}
-                        aria-invalid={errors.amount ? true : undefined}
-                        aria-describedby={errors.amount ? ids.amountErr : undefined}
-                        className="tabular h-16 w-full min-w-0 bg-transparent text-4xl font-extrabold tracking-tight outline-none placeholder:text-muted/60 focus-visible:outline-none"
+                        onChange={setAmount}
+                        invalid={!!errors.amount}
+                        describedBy={errors.amount ? ids.amountErr : undefined}
                       />
                     </div>
                     {errors.amount && <FieldError id={ids.amountErr}>{errors.amount}</FieldError>}
@@ -548,7 +580,7 @@ function AddEntryDialog({
                     errorId={errors.category ? ids.catErr : undefined}
                   >
                     {categories.isPending && <p className="text-muted">Loading categories…</p>}
-                    {visibleCategories.map((c) => (
+                    {chips.shown.map((c) => (
                       <Chip
                         key={c.id}
                         small
@@ -567,6 +599,21 @@ function AddEntryDialog({
                         {c.name}
                       </Chip>
                     ))}
+                    {chips.collapsible && (
+                      <button
+                        type="button"
+                        onClick={() => setAllCategories((v) => !v)}
+                        aria-expanded={allCategories}
+                        className="press inline-flex h-10 shrink-0 items-center gap-1 rounded-xl px-3 text-[0.9375rem] font-semibold text-accent hover:bg-raised"
+                      >
+                        {allCategories ? "Fewer" : `More (${chips.hidden})`}
+                        <Icon
+                          name="chevronRight"
+                          size={16}
+                          className={`transition-transform ${allCategories ? "-rotate-90" : "rotate-90"}`}
+                        />
+                      </button>
+                    )}
                     {errors.category && <FieldError id={ids.catErr}>{errors.category}</FieldError>}
                   </ChipGroup>
 
@@ -732,6 +779,115 @@ function AddEntryDialog({
 }
 
 /* ------------------------------------------------------------------ */
+/* Amount                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Longest amount, in digits: ₹99,99,99,999.99 is plenty. */
+const MAX_AMOUNT_DIGITS = 12;
+
+/**
+ * One key typed from outside the amount field, applied to its text: digits,
+ * one decimal point (two places at most) and Backspace. Null = not an amount key.
+ */
+export function applyAmountKey(amount: string, key: string): string | null {
+  if (key === "Backspace") return amount ? amount.slice(0, -1) : null;
+  if (key === ".") return amount.includes(".") ? null : `${amount || "0"}.`;
+  if (!/^[0-9]$/.test(key)) return null;
+  if (/\.\d{2}$/.test(amount) || amount.replace(/\D/g, "").length >= MAX_AMOUNT_DIGITS) return null;
+  return amount === "0" ? key : amount + key;
+}
+
+/**
+ * The amount field. The input's own text is transparent and sits over a copy
+ * whose characters rise into place as they're typed, so the caret, selection,
+ * paste and screen readers all still use the real input.
+ */
+function AmountInput({
+  ref,
+  value,
+  onChange,
+  invalid,
+  describedBy,
+}: {
+  ref: Ref<HTMLInputElement>;
+  value: string;
+  onChange: (v: string) => void;
+  invalid: boolean;
+  describedBy?: string;
+}) {
+  const reduce = useReducedMotion();
+  // Characters already there when the field appears (editing an entry) don't animate;
+  // after a clear ("+ Another"), new ones do again.
+  const [settled, setSettled] = useState(value.length);
+  if (value.length < settled) setSettled(value.length);
+
+  const text = "tabular text-4xl font-extrabold tracking-tight";
+  return (
+    <div className="relative h-16 w-full min-w-0">
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre ${text}`}
+      >
+        {[...value].map((ch, i) => (
+          <motion.span
+            key={i}
+            className="inline-block"
+            initial={reduce || i < settled ? false : { y: "0.5em", opacity: 0, scale: 0.5 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            transition={{ type: "spring", stiffness: 700, damping: 28, mass: 0.6 }}
+          >
+            {ch}
+          </motion.span>
+        ))}
+      </div>
+      <input
+        ref={ref}
+        id="amount"
+        name="amount"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0"
+        maxLength={MAX_AMOUNT_DIGITS + 4}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        className={`relative h-16 w-full min-w-0 bg-transparent text-transparent caret-ink outline-none placeholder:text-muted/60 focus-visible:outline-none ${text}`}
+      />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Category chips                                                      */
+/* ------------------------------------------------------------------ */
+
+/** How many chips show before "More". Short lists (≤ TOP + 2) always show in full. */
+const TOP_CATEGORIES = 8;
+
+/**
+ * The most-used categories first (ties keep the user's own order), the rest
+ * behind "More". Expanding appends the rest in the user's order, so the chips
+ * already on screen never move. A picked category is always shown.
+ */
+export function rankCategoryChips<C extends { id: string }>(
+  categories: C[],
+  usage: Map<string, number>,
+  showAll: boolean,
+  selectedId: string | null,
+) {
+  const collapsible = categories.length > TOP_CATEGORIES + 2;
+  if (!collapsible) return { shown: categories, collapsible, hidden: 0 };
+  const top = [...categories]
+    .sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0))
+    .slice(0, TOP_CATEGORIES);
+  const topIds = new Set(top.map((c) => c.id));
+  const rest = categories.filter((c) => !topIds.has(c.id));
+  const shown = showAll ? [...top, ...rest] : [...top, ...rest.filter((c) => c.id === selectedId)];
+  return { shown, collapsible, hidden: categories.length - TOP_CATEGORIES };
+}
+
+/* ------------------------------------------------------------------ */
 /* Form primitives                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -805,7 +961,8 @@ function ModeSwitch({ value, onChange }: { value: EntryMode; onChange: (m: Entry
                 className="sr-only"
               />
               <Icon name={o.icon} size={16} />
-              <span className="max-sm:sr-only">{o.label}</span>
+              {/* Phones: only the active mode spells out its name, so the header fits. */}
+              <span className={checked ? undefined : "max-sm:sr-only"}>{o.label}</span>
             </label>
           );
         })}

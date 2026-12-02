@@ -5,6 +5,7 @@ export default [
   layout("routes/shell.tsx", [
     index("routes/overview.tsx"),
     route("transactions", "routes/transactions.tsx"),
+    route("insights", "routes/insights.tsx"),
     route("budgets", "routes/budgets.tsx"),
     route("settings", "routes/settings.tsx"),
     route("settings/categories", "routes/categories.tsx"),

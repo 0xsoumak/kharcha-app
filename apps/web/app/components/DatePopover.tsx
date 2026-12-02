@@ -31,7 +31,7 @@ export const CLASSES: Partial<ClassNames> = {
     "press grid size-11 cursor-pointer place-items-center rounded-xl text-ink hover:bg-edge disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent",
   chevron: "size-4 fill-current",
   month_grid: "border-collapse",
-  weekday: "h-8 w-11 p-0 font-mono text-[0.7rem] font-normal tracking-wider text-muted uppercase",
+  weekday: "h-8 w-11 p-0 font-mono text-[0.75rem] font-normal tracking-wider text-muted uppercase",
   day: "p-0.5 text-center",
   day_button:
     "grid size-10 cursor-pointer place-items-center rounded-xl font-semibold tabular-nums transition-colors hover:bg-edge",

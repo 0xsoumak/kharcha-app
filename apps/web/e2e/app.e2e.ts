@@ -112,6 +112,7 @@ test.describe("sign-out and trusted device", () => {
 test.describe("accessibility (axe)", () => {
   for (const [name, path] of [
     ["overview", "/"],
+    ["insights", "/insights"],
     ["activity", "/transactions"],
     ["budgets", "/budgets"],
     ["settings", "/settings"],

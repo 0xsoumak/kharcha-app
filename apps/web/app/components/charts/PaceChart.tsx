@@ -138,7 +138,7 @@ export function PaceChart({ s, style }: { s: CycleSummary; style?: CSSProperties
                     y={y(t)}
                     dy="0.32em"
                     textAnchor="end"
-                    className="tabular fill-muted font-mono text-[11px]"
+                    className="tabular fill-muted font-mono text-[12px]"
                   >
                     {formatCompactPaise(t)}
                   </text>
@@ -160,7 +160,7 @@ export function PaceChart({ s, style }: { s: CycleSummary; style?: CSSProperties
                 <text
                   x={M.left + 6}
                   y={y(cap) - 8}
-                  className="fill-muted font-mono text-[11px] font-semibold tracking-wider"
+                  className="fill-muted font-mono text-[12px] font-semibold tracking-wider"
                 >
                   CAP{hideAmounts ? "" : ` ${formatCompactPaise(cap)}`}
                 </text>
@@ -252,7 +252,7 @@ export function PaceChart({ s, style }: { s: CycleSummary; style?: CSSProperties
             )}
 
             {/* X axis: start, today, end */}
-            <g className="fill-muted font-mono text-[11px]">
+            <g className="fill-muted font-mono text-[12px]">
               <text x={x(0)} y={H - 8} textAnchor="start">
                 {formatDayMonth(s.cycle.start)}
               </text>

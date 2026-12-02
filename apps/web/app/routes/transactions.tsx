@@ -16,6 +16,7 @@ import {
   type PaymentMethod,
   type Transaction,
   type TxType,
+  DEFAULT_CYCLE_START_DAY,
 } from "@kharcha/shared";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "react-router";
@@ -58,7 +59,7 @@ const isMethod = (v: string | null): v is PaymentMethod =>
 
 export default function Activity() {
   const me = useMe();
-  const startDay = me.data?.settings.cycleStartDay ?? 7;
+  const startDay = me.data?.settings.cycleStartDay ?? DEFAULT_CYCLE_START_DAY;
   const today = getToday();
   const current = cycleFor(today, startDay);
   const categories = useCategories();
@@ -154,7 +155,7 @@ export default function Activity() {
   const groups = useMemo(() => groupByDay(items), [items]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">Activity</h1>
       </header>
@@ -361,9 +362,9 @@ function DayGroup({
           <span className="sr-only">, {formatLongDate(date)}</span>
         </h2>
         {spent !== 0 && (
-          <p className="font-mono text-sm text-muted">
-            <span className="sr-only">Spent </span>
-            <Amount paise={spent} round />
+          <p className="text-sm text-muted">
+            <span className="max-sm:sr-only">Spent </span>
+            <Amount paise={spent} round className="tabular font-bold text-ink" />
           </p>
         )}
       </div>
@@ -396,8 +397,9 @@ function ActivityRow({
   const failToast = useFailToast("Couldn’t delete that. Try again.");
   const title = txTitle(t, category);
 
+  // Delete shows on hover/focus with a mouse; on touch it lives in the entry's edit sheet.
   return (
-    <li className="flex items-center gap-1">
+    <li className="group flex items-center gap-1">
       <div className="min-w-0 flex-1">
         <TxRowButton t={t} category={category} today={today} showDate={false} />
       </div>
@@ -411,7 +413,7 @@ function ActivityRow({
           });
         }}
         aria-label={`Delete ${title}`}
-        className="press grid size-12 shrink-0 place-items-center rounded-2xl text-muted hover:bg-raised hover:text-over"
+        className="press reveal-on-hover grid size-12 shrink-0 place-items-center rounded-2xl text-muted hover:bg-raised hover:text-over"
       >
         <Icon name="trash" size={20} />
       </button>

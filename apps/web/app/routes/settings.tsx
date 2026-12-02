@@ -1,4 +1,4 @@
-import { cycleFor, formatDayMonth, type Device } from "@kharcha/shared";
+import type { Device } from "@kharcha/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -34,10 +34,9 @@ export function meta() {
 
 export default function Settings() {
   return (
-    <div className="flex max-w-3xl flex-col gap-6 lg:gap-8">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 lg:gap-8">
       <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">Settings</h1>
       <Appearance />
-      <BudgetCycle />
       <Link
         to="/settings/categories"
         className="group flex min-h-20 items-center justify-between gap-4 rounded-[2rem] bg-surface px-6 py-5 hover:bg-raised sm:px-8"
@@ -239,67 +238,6 @@ function OptionCard({
 }
 
 /* ------------------------------------------------------------------ */
-/* Budget cycle                                                        */
-/* ------------------------------------------------------------------ */
-
-const ordinal = (n: number) => {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
-};
-
-function BudgetCycle() {
-  const me = useMe();
-  const update = useUpdateSettings();
-  const toast = useToast();
-  const failToast = useFailToast();
-  const day = me.data?.settings.cycleStartDay ?? 7;
-  const cycle = cycleFor(getToday(), day);
-
-  return (
-    <Section
-      id="cycle"
-      title="Budget cycle"
-      description="Your month runs from payday to the day before the next one."
-    >
-      <Row
-        title="Starts on"
-        hint={
-          <>
-            Current cycle:{" "}
-            <span className="font-semibold text-ink">
-              {formatDayMonth(cycle.start)} – {formatDayMonth(cycle.end)}
-            </span>
-            {day > 28 && <> · in shorter months it starts on the last day</>}
-          </>
-        }
-      >
-        <SelectField
-          label="Cycle start day"
-          value={String(day)}
-          onChange={(v) =>
-            update.mutate(
-              { cycleStartDay: Number(v) },
-              {
-                onSuccess: () =>
-                  toast({ message: `Cycles now start on the ${ordinal(Number(v))}` }),
-                onError: failToast,
-              },
-            )
-          }
-          className="w-full sm:w-48"
-          hideLabel
-          options={Array.from({ length: 31 }, (_, i) => ({
-            value: String(i + 1),
-            label: `${ordinal(i + 1)} of the month`,
-          }))}
-        />
-      </Row>
-    </Section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Security                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -454,7 +392,7 @@ function Devices() {
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   <span className="truncate">{d.name}</span>
                   {d.current && (
-                    <span className="rounded-md bg-accent px-1.5 py-0.5 font-mono text-[0.7rem] font-bold tracking-wider text-on-accent">
+                    <span className="rounded-md bg-accent px-1.5 py-0.5 font-mono text-[0.75rem] font-bold tracking-wider text-on-accent">
                       THIS DEVICE
                     </span>
                   )}

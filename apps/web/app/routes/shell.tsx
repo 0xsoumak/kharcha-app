@@ -11,8 +11,10 @@ import { currentUser } from "../lib/session";
 const NAV: { to: string; label: string; icon: IconName; mobile: boolean }[] = [
   { to: "/", label: "Overview", icon: "home", mobile: true },
   { to: "/transactions", label: "Activity", icon: "list", mobile: true },
+  { to: "/insights", label: "Insights", icon: "chart", mobile: true },
   { to: "/budgets", label: "Budgets", icon: "target", mobile: true },
-  { to: "/settings", label: "Settings", icon: "sliders", mobile: true },
+  // On phones Settings sits in the top bar, so the tab bar keeps four tabs around Add.
+  { to: "/settings", label: "Settings", icon: "sliders", mobile: false },
 ];
 const MOBILE_NAV = NAV.filter((n) => n.mobile);
 
@@ -77,9 +79,8 @@ function ShellLayout() {
             ))}
           </ul>
         </nav>
-        <div className="mt-auto flex flex-col gap-3">
+        <div className="mt-auto">
           <HideAmountsToggle wide />
-          <Greeting />
         </div>
       </aside>
 
@@ -87,7 +88,20 @@ function ShellLayout() {
         {/* Mobile top bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-2 border-line bg-bg/90 px-4 py-2 backdrop-blur lg:hidden">
           <Brand />
-          <HideAmountsToggle />
+          <div className="flex items-center gap-1">
+            <HideAmountsToggle />
+            <NavLink
+              to="/settings"
+              aria-label="Settings"
+              className={({ isActive }) =>
+                `press grid size-12 place-items-center rounded-2xl hover:bg-surface ${
+                  isActive ? "bg-raised text-accent" : "text-muted hover:text-ink"
+                }`
+              }
+            >
+              <Icon name="sliders" size={22} />
+            </NavLink>
+          </div>
         </header>
 
         <main
@@ -223,27 +237,6 @@ function useSessionWatch() {
     setTimeZone(settings.timezone);
     applyHideAmountsDefault(settings.hideAmountsDefault);
   }, [settings, applyHideAmountsDefault]);
-}
-
-/** A small time-of-day hello at the foot of the sidebar. */
-function Greeting() {
-  const hour = new Date().getHours();
-  const [hello, line] =
-    hour < 5
-      ? ["Up late", "Rest well — the numbers will keep."]
-      : hour < 12
-        ? ["Good morning", "A fresh day, a fresh start."]
-        : hour < 17
-          ? ["Good afternoon", "Small spends add up. You’ve got this."]
-          : hour < 21
-            ? ["Good evening", "A quick look before the day ends?"]
-            : ["Good night", "Another day logged. Nicely done."];
-  return (
-    <div>
-      <p className="font-bold">{hello} 👋</p>
-      <p className="mt-0.5 text-sm text-muted">{line}</p>
-    </div>
-  );
 }
 
 /** N = new entry, H = hide amounts. Ignored while typing or when a dialog is open. */

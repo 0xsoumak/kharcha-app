@@ -93,6 +93,23 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Secondary row actions (e.g. delete): shown on row hover or keyboard focus
+     with a mouse; on touch screens the action lives in the row's own sheet. */
+  @media (hover: hover) {
+    .reveal-on-hover {
+      opacity: 0;
+    }
+    .group:hover .reveal-on-hover,
+    .group:focus-within .reveal-on-hover {
+      opacity: 1;
+    }
+  }
+  @media (hover: none) {
+    .reveal-on-hover {
+      display: none;
+    }
+  }
 }
 
 /* Wrong code/PIN: a short horizontal shake (off under reduced motion). */

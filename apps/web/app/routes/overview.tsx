@@ -1,103 +1,54 @@
 import type { ReactNode } from "react";
 import {
-  cycleFor,
   formatDayMonth,
   formatPaise,
-  shiftCycle,
   type Category,
   type CategorySummary,
   type CycleSummary,
 } from "@kharcha/shared";
 import { TxRowButton } from "../components/TxRow";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { Amount } from "../components/Amount";
+import { CycleHeader, useCycleParam } from "../components/CycleHeader";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
-import { BudgetLineKey, LIMIT_MARK, Meter, PACE_MARK, meterScale } from "../components/Meter";
+import { Meter, PACE_MARK } from "../components/Meter";
 import { today as getToday } from "../lib/api";
-import {
-  useCategories,
-  useCycleHistory,
-  useMe,
-  useRecentTransactions,
-  useSummary,
-  useWeekdayRhythm,
-} from "../data/hooks";
-import { CycleHistory } from "../components/charts/CycleHistory";
+import { useCategories, useCycleHistory, useRecentTransactions, useSummary } from "../data/hooks";
 import { InvestingCard } from "../components/InvestingCard";
-import { DailyChart } from "../components/charts/DailyChart";
-import { CategoryDonut } from "../components/charts/CategoryDonut";
-import { MoneyFlow } from "../components/charts/MoneyFlow";
-import { PaceChart } from "../components/charts/PaceChart";
-import { WeekdayChart } from "../components/charts/WeekdayChart";
 import { usePrefs } from "../lib/prefs";
 
 export function meta() {
   return [{ title: "Overview · Kharcha" }];
 }
 
+/**
+ * The everyday answer: how this cycle is going, what just happened, and where
+ * each budget stands. The charts live on Insights.
+ */
 export default function Overview() {
-  const me = useMe();
-  const startDay = me.data?.settings.cycleStartDay ?? 7;
-  const today = getToday();
-  const current = cycleFor(today, startDay);
-
-  const [params, setParams] = useSearchParams();
-  const requested = params.get("cycle");
-  const cycle =
-    requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? cycleFor(requested, startDay) : current;
-  const isCurrent = cycle.start === current.start;
-
-  const goTo = (start: string) =>
-    setParams(start === current.start ? {} : { cycle: start }, { preventScrollReset: true });
-
+  const nav = useCycleParam();
+  const { cycle } = nav;
   const summary = useSummary(cycle.start);
-  const rhythm = useWeekdayRhythm(cycle.start);
   const history = useCycleHistory(cycle.start);
 
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
-      {/* Cycle header */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="label">
+      <CycleHeader
+        nav={nav}
+        eyebrow={
+          <>
             Budget cycle
             {summary.data?.progress.phase === "current" &&
               ` · Day ${summary.data.progress.elapsed} of ${cycle.days}`}
-          </p>
-          <h1 className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">
+          </>
+        }
+        title={
+          <>
             {formatDayMonth(cycle.start)} – {formatDayMonth(cycle.end)}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          {!isCurrent && (
-            <button
-              type="button"
-              onClick={() => goTo(current.start)}
-              className="press h-12 rounded-2xl border-2 border-edge px-4 font-semibold hover:border-ink"
-            >
-              This cycle
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => goTo(shiftCycle(cycle, -1, startDay).start)}
-            aria-label="Previous cycle"
-            className="press grid size-12 place-items-center rounded-2xl bg-surface hover:bg-raised"
-          >
-            <Icon name="chevronLeft" size={24} />
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo(shiftCycle(cycle, 1, startDay).start)}
-            disabled={isCurrent}
-            aria-label="Next cycle"
-            className="press grid size-12 place-items-center rounded-2xl bg-surface hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Icon name="chevronRight" size={24} />
-          </button>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {summary.isError ? (
         <LoadError title="Couldn’t load this cycle" onRetry={() => void summary.refetch()} />
@@ -110,54 +61,61 @@ export default function Overview() {
         >
           <Hero s={summary.data} />
 
-          {/* The everyday answers first. Phone: Recent → Categories → Investing. Wide: Categories left, the rest right. */}
-          <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-8">
-            <div className="lg:col-start-2 lg:row-start-1">
+          {/* Phone: Recent → Categories → Investing → Insights. Wide: Categories left, the rest right.
+              grid-cols-1 (minmax(0,1fr)) keeps long rows from widening the column past the screen. */}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_auto_1fr] lg:gap-8">
+            <div className="min-w-0 lg:col-start-2 lg:row-start-1">
               <Recent />
             </div>
-            <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <div className="min-w-0 lg:col-start-1 lg:row-span-3 lg:row-start-1">
               <Categories s={summary.data} />
             </div>
-            <div className="lg:col-start-2 lg:row-start-2">
+            <div className="min-w-0 lg:col-start-2 lg:row-start-2">
               <InvestingCard s={summary.data} history={history.data} />
             </div>
+            <div className="min-w-0 lg:col-start-2 lg:row-start-3">
+              <InsightsLink s={summary.data} search={nav.search} />
+            </div>
           </div>
-
-          <section aria-label="Charts" className="flex flex-col gap-6 lg:gap-8">
-            <PaceChart s={summary.data} />
-            <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-              <CategoryDonut s={summary.data} />
-              <DailyChart s={summary.data} />
-            </div>
-            <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-8">
-              {history.data ? (
-                <CycleHistory data={history.data} />
-              ) : history.isError ? (
-                <LoadError
-                  compact
-                  title="Couldn’t load past cycles"
-                  onRetry={() => void history.refetch()}
-                />
-              ) : (
-                <div className="h-96 animate-pulse rounded-[2rem] bg-surface" />
-              )}
-              {rhythm.data ? (
-                <WeekdayChart data={rhythm.data} />
-              ) : rhythm.isError ? (
-                <LoadError
-                  compact
-                  title="Couldn’t load weekly rhythm"
-                  onRetry={() => void rhythm.refetch()}
-                />
-              ) : (
-                <div className="h-80 animate-pulse rounded-[2rem] bg-surface" />
-              )}
-            </div>
-            <MoneyFlow s={summary.data} />
-          </section>
         </div>
       )}
     </div>
+  );
+}
+
+/** One real finding from this cycle, and the way into the charts. */
+function InsightsLink({ s, search }: { s: CycleSummary; search: string }) {
+  const top = [...s.categories].sort((a, b) => b.spentPaise - a.spentPaise)[0];
+  const share = top && s.spentPaise > 0 ? Math.round((top.spentPaise / s.spentPaise) * 100) : 0;
+  return (
+    <Link
+      to={`/insights${search}`}
+      className="press group flex items-center gap-4 rounded-[2rem] bg-surface p-6 hover:bg-raised sm:p-8"
+    >
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-raised text-accent group-hover:bg-bg">
+        <Icon name="chart" size={24} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xl font-extrabold tracking-tight">Insights</span>
+        <span className="mt-0.5 block text-muted">
+          {top && share > 0 ? (
+            <>
+              <span className="font-semibold text-ink">
+                {top.category.name} is {share}%
+              </span>{" "}
+              of spending. Pace, day by day, past cycles and the money flow.
+            </>
+          ) : (
+            "Pace, day by day, past cycles and the money flow."
+          )}
+        </span>
+      </span>
+      <Icon
+        name="arrowRight"
+        size={22}
+        className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5"
+      />
+    </Link>
   );
 }
 
@@ -167,7 +125,6 @@ function Hero({ s }: { s: CycleSummary }) {
   const cap = s.capPaise;
   const current = s.progress.phase === "current";
   const ahead = s.aheadOfPacePaise ?? 0;
-  const scale = cap ? meterScale([s.spentPaise / cap]) : 1;
 
   return (
     <section aria-labelledby="spent-h" className="rounded-[2rem] bg-surface p-6 sm:p-8">
@@ -197,7 +154,6 @@ function Hero({ s }: { s: CycleSummary }) {
             animate
             size="lg"
             ratio={s.spentPaise / cap}
-            scale={scale}
             status={s.capStatus === "none" ? "ok" : s.capStatus}
             marker={current ? s.progress.ratio : undefined}
             markerLabel="Steady pace for today"
@@ -214,18 +170,10 @@ function Hero({ s }: { s: CycleSummary }) {
                   <Amount paise={Math.abs(ahead)} round />
                 </span>
               </p>
-              <ul className="flex items-center gap-4 text-muted">
-                <li className="flex items-center gap-2">
-                  <span aria-hidden="true" className={`inline-block h-3.5 ${PACE_MARK}`} />
-                  Steady pace today
-                </li>
-                {scale > 1 && (
-                  <li className="flex items-center gap-2">
-                    <span aria-hidden="true" className={`inline-block h-3.5 ${LIMIT_MARK}`} />
-                    Cap
-                  </li>
-                )}
-              </ul>
+              <p className="flex items-center gap-2 text-muted">
+                <span aria-hidden="true" className={`inline-block h-3.5 ${PACE_MARK}`} />
+                Steady pace today
+              </p>
             </div>
           )}
         </div>
@@ -408,17 +356,15 @@ function Fact({
 /* ------------------------------------------------------------------ */
 
 function Categories({ s }: { s: CycleSummary }) {
-  const scale = meterScale(s.categories.map((c) => c.ratio));
   return (
     <section aria-labelledby="cat-h" className="rounded-[2rem] bg-surface p-6 sm:p-8">
       <SectionHeader id="cat-h" title="Categories" link={{ to: "/budgets", label: "Budgets" }} />
-      {scale > 1 && <BudgetLineKey />}
       {s.categories.length === 0 ? (
         <p className="mt-6 text-muted">No spending in this cycle yet.</p>
       ) : (
         <ul className="mt-4 flex flex-col">
           {s.categories.map((c) => (
-            <CategoryRow key={c.category.id} c={c} scale={scale} />
+            <CategoryRow key={c.category.id} c={c} />
           ))}
         </ul>
       )}
@@ -426,7 +372,7 @@ function Categories({ s }: { s: CycleSummary }) {
   );
 }
 
-function CategoryRow({ c, scale }: { c: CategorySummary; scale: number }) {
+function CategoryRow({ c }: { c: CategorySummary }) {
   const { hideAmounts } = usePrefs();
   const limit = c.limitPaise;
   return (
@@ -438,7 +384,7 @@ function CategoryRow({ c, scale }: { c: CategorySummary; scale: number }) {
           </span>
           <span className="truncate text-lg font-semibold">{c.category.name}</span>
           {c.category.nature === "fixed" && (
-            <span className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[0.7rem] font-semibold tracking-wider text-muted">
+            <span className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[0.75rem] font-semibold tracking-wider text-muted">
               FIXED
             </span>
           )}
@@ -459,7 +405,6 @@ function CategoryRow({ c, scale }: { c: CategorySummary; scale: number }) {
           <Meter
             ratio={c.ratio ?? 0}
             status={c.status}
-            scale={scale}
             label={
               hideAmounts
                 ? `${c.category.name} budget`

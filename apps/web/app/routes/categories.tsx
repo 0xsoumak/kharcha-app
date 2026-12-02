@@ -56,7 +56,7 @@ export default function Categories() {
   const openEdit = (c: Category) => setDialog({ open: true, editing: c });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link
@@ -232,7 +232,7 @@ function Group({
   }
 
   return (
-    <section aria-labelledby={headingId} className="max-w-3xl rounded-[2rem] bg-surface p-6 sm:p-8">
+    <section aria-labelledby={headingId} className="rounded-[2rem] bg-surface p-6 sm:p-8">
       <h2 id={headingId} className="text-2xl font-extrabold tracking-tight">
         {title} <span className="font-mono text-base font-semibold text-muted">{items.length}</span>
       </h2>

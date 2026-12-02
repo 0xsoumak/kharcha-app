@@ -4,6 +4,7 @@ import {
   formatPaise,
   parseRupeesToPaise,
   type LimitStatus,
+  DEFAULT_CYCLE_START_DAY,
 } from "@kharcha/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -11,7 +12,7 @@ import { Amount } from "../components/Amount";
 import { CategoryEmoji } from "../components/CategoryEmoji";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
-import { BudgetLineKey, Meter, meterScale } from "../components/Meter";
+import { Meter } from "../components/Meter";
 import { useToast } from "../components/Toast";
 import type { BudgetRow } from "@kharcha/shared";
 import { errorMessage, today as getToday } from "../lib/api";
@@ -24,7 +25,7 @@ export function meta() {
 
 export default function Budgets() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">Budgets</h1>
         <Link
@@ -50,7 +51,7 @@ export default function Budgets() {
 
 function LimitsPanel() {
   const me = useMe();
-  const cycle = cycleFor(getToday(), me.data?.settings.cycleStartDay ?? 7);
+  const cycle = cycleFor(getToday(), me.data?.settings.cycleStartDay ?? DEFAULT_CYCLE_START_DAY);
   const view = useBudgets(cycle.start);
 
   if (view.isError)
@@ -65,9 +66,11 @@ function LimitsPanel() {
 
   const v = view.data;
   const unallocated = v.capPaise != null ? v.capPaise - v.allocatedPaise : null;
-  const rowScale = meterScale(
-    v.rows.map((r) => (r.limitPaise ? r.spentPaise / r.limitPaise : null)),
-  );
+  const limited = v.rows.filter((r) => r.limitPaise != null);
+  // Unbudgeted categories: the ones with spending first, so a limit is easy to add where it matters.
+  const unlimited = v.rows
+    .filter((r) => r.limitPaise == null)
+    .sort((a, b) => b.spentPaise - a.spentPaise);
 
   return (
     <div className="flex flex-col gap-6">
@@ -98,7 +101,6 @@ function LimitsPanel() {
             </div>
           }
           large
-          scale={meterScale([v.capPaise ? v.spentPaise / v.capPaise : null])}
         />
 
         {unallocated != null && v.allocatedPaise > 0 && (
@@ -141,12 +143,18 @@ function LimitsPanel() {
         <p className="mt-1 text-muted">
           Soft limits — you’ll see a warning near and over, nothing is blocked.
         </p>
-        {rowScale > 1 && <BudgetLineKey />}
-        <ul className="mt-4 flex flex-col">
-          {v.rows.map((r) => (
-            <CategoryLimitRow key={r.category.id} row={r} scale={rowScale} />
-          ))}
-        </ul>
+        {limited.length > 0 ? (
+          <ul className="mt-4 flex flex-col">
+            {limited.map((r) => (
+              <CategoryLimitRow key={r.category.id} row={r} />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-6 rounded-2xl bg-raised px-4 py-3 text-muted">
+            No category limits yet. Pick a category below and set one.
+          </p>
+        )}
+        {unlimited.length > 0 && <Unlimited rows={unlimited} startOpen={limited.length === 0} />}
       </section>
 
       <p className="flex items-start gap-2 text-sm text-muted">
@@ -158,11 +166,53 @@ function LimitsPanel() {
   );
 }
 
-function CategoryLimitRow({ row, scale }: { row: BudgetRow; scale: number }) {
+/** Categories without a limit, folded away so the budgeted ones read first. */
+function Unlimited({ rows, startOpen }: { rows: BudgetRow[]; startOpen: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  const listId = useId();
+  const spent = rows.reduce((sum, r) => sum + r.spentPaise, 0);
+  return (
+    <div className="mt-6 border-t-2 border-line pt-4">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={listId}
+        className="press -mx-3 flex min-h-12 w-[calc(100%+1.5rem)] items-center justify-between gap-4 rounded-2xl px-3 text-left hover:bg-raised"
+      >
+        <span>
+          <span className="block text-lg font-semibold">No limit ({rows.length})</span>
+          <span className="block text-sm text-muted">
+            {spent > 0 ? (
+              <>
+                <Amount paise={spent} round /> spent across these this cycle
+              </>
+            ) : (
+              "Nothing spent in these this cycle"
+            )}
+          </span>
+        </span>
+        <Icon
+          name="chevronRight"
+          size={22}
+          className={`shrink-0 text-muted transition-transform ${open ? "rotate-90" : ""}`}
+        />
+      </button>
+      {open && (
+        <ul id={listId} className="mt-2 flex flex-col">
+          {rows.map((r) => (
+            <CategoryLimitRow key={r.category.id} row={r} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function CategoryLimitRow({ row }: { row: BudgetRow }) {
   return (
     <li className="border-b-2 border-line py-5 first:pt-2 last:border-b-0 last:pb-0">
       <EditableLimit
-        scale={scale}
         categoryId={row.category.id}
         name={row.category.name}
         limitPaise={row.limitPaise}
@@ -202,9 +252,7 @@ function EditableLimit({
   status,
   header,
   large = false,
-  scale = 1,
 }: {
-  scale?: number;
   categoryId: string | null;
   name: string;
   limitPaise: number | null;
@@ -262,7 +310,6 @@ function EditableLimit({
               size={large ? "lg" : "sm"}
               ratio={limitPaise ? spentPaise / limitPaise : 0}
               status={status}
-              scale={scale}
               label={
                 hideAmounts
                   ? `${name} limit`
@@ -435,7 +482,7 @@ function LimitEditor({
 
 function FixedTag() {
   return (
-    <span className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[0.7rem] font-semibold tracking-wider text-muted">
+    <span className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[0.75rem] font-semibold tracking-wider text-muted">
       FIXED
     </span>
   );

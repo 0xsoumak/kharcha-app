@@ -210,7 +210,7 @@ export function TooltipRow({ value, label }: { value: ReactNode; label: string }
   return (
     <p className="flex flex-col">
       <span className="text-lg leading-tight font-extrabold">{value}</span>
-      <span className="font-mono text-[0.7rem] font-semibold tracking-wider uppercase opacity-70">
+      <span className="font-mono text-[0.75rem] font-semibold tracking-wider uppercase opacity-70">
         {label}
       </span>
     </p>

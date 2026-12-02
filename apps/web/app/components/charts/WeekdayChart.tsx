@@ -106,7 +106,7 @@ export function WeekdayChart({ data, style }: { data: WeekdayRhythm; style?: CSS
                     x={cx(i)}
                     y={H - 8}
                     textAnchor="middle"
-                    className={`font-mono text-[11px] font-semibold tracking-wider uppercase ${
+                    className={`font-mono text-[12px] font-semibold tracking-wider uppercase ${
                       isTop || active ? "fill-ink" : "fill-muted"
                     }`}
                   >
