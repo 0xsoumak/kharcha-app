@@ -6,6 +6,8 @@ Generated from commit messages by `pnpm kharcha:changelog`.
 
 ### Features
 
+- **api:** describe it reads entries with workers ai (207a4fa)
+- **web:** k. brand mark, app icons and boot screen (b65546a)
 - **scripts:** changelog from conventional commits (361417c)
 - **mobile:** android app on expo sdk 58 (ffad62e)
 
@@ -16,3 +18,7 @@ Generated from commit messages by `pnpm kharcha:changelog`.
 ### Performance
 
 - **shared:** mark side-effect free so zod leaves the web bundle (d309114)
+
+### Docs
+
+- plan up to date through phase 10, first changelog (2c06d87)
