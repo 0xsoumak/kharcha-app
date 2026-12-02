@@ -5,6 +5,9 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+  # via eas-cli; their install scripts aren't needed
+  dtrace-provider: false
+  protobufjs: false
 minimumReleaseAgeExclude:
   - "@expo/cli@58.1.23"
   - "@expo/metro-config@58.0.25"
