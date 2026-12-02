@@ -251,7 +251,7 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 
 ## Phase 9 — Android pipeline
 
-- [ ] `eas init` and paste the project ID into `apps/mobile/app.config.ts` (`EAS_PROJECT_ID`)
+- [x] `eas init` and paste the project ID into `apps/mobile/app.config.ts` (`EAS_PROJECT_ID`)
 - [ ] `EXPO_TOKEN` repository secret
 - [x] EAS `preview` profile with `buildType: apk` (`apps/mobile/eas.json`, channel `production`); `expo-updates` added
 - [x] `deploy-android.yml` on push to `main` (paths: `apps/mobile`, `packages/*`); lints, typechecks and tests first
