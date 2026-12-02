@@ -10,6 +10,7 @@ import { Link } from "react-router";
 import { Amount } from "../components/Amount";
 import { CategoryEmoji } from "../components/CategoryEmoji";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 import { BudgetLineKey, Meter, meterScale } from "../components/Meter";
 import { useToast } from "../components/Toast";
 import type { BudgetRow } from "@kharcha/shared";
@@ -52,7 +53,8 @@ function LimitsPanel() {
   const cycle = cycleFor(getToday(), me.data?.settings.cycleStartDay ?? 7);
   const view = useBudgets(cycle.start);
 
-  if (view.isError) return <p className="text-muted">Couldn’t load budgets.</p>;
+  if (view.isError)
+    return <LoadError title="Couldn’t load budgets" onRetry={() => void view.refetch()} />;
   if (!view.data)
     return (
       <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading budgets">

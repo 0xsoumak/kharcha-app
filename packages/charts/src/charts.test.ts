@@ -227,3 +227,39 @@ describe("flowLayout", () => {
     expect(flowLayout(summary({ food: 100 }), { ...o, width: 0 })).toBeNull();
   });
 });
+
+describe("a new user with no entries", () => {
+  // Any NaN or Infinity in a layout ends up as a broken SVG attribute.
+  const finite = (value: unknown): boolean =>
+    typeof value === "number"
+      ? Number.isFinite(value)
+      : typeof value === "string"
+        ? !/NaN|Infinity/.test(value)
+        : Array.isArray(value)
+          ? value.every(finite)
+          : value && typeof value === "object"
+            ? Object.values(value).every(finite)
+            : true;
+
+  it("pace draws without NaN: first day, no cap, nothing spent", () => {
+    for (const cap of [null, 0, 50_000]) {
+      const l = paceLayout({
+        running: [0],
+        days: 30,
+        cap,
+        forecast: null,
+        width: 600,
+        height: 240,
+        margin,
+      });
+      expect(finite(l)).toBe(true);
+    }
+  });
+
+  it("history draws without NaN: one empty cycle, with and without a cap", () => {
+    for (const cap of [null, 0]) {
+      expect(finite(historyLayout([{ spent: 0, cap, forecast: null }]))).toBe(true);
+    }
+    expect(finite(historyLayout([]))).toBe(true);
+  });
+});

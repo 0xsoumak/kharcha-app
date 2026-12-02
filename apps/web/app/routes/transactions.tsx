@@ -28,6 +28,7 @@ import {
   type RangeValue,
 } from "../components/DateRangeField";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 import { SelectField } from "../components/SelectField";
 import { useToast } from "../components/Toast";
 import { TxRowButton, txTitle } from "../components/TxRow";
@@ -298,19 +299,7 @@ export default function Activity() {
 
       {/* Results */}
       {list.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-4 rounded-[2rem] bg-surface p-8">
-          <p className="flex items-center gap-2 text-xl font-bold text-over">
-            <Icon name="alert" size={24} />
-            Couldn’t load entries
-          </p>
-          <button
-            type="button"
-            onClick={() => void list.refetch()}
-            className="press h-12 rounded-2xl bg-accent px-6 font-bold text-on-accent"
-          >
-            Try again
-          </button>
-        </div>
+        <LoadError title="Couldn’t load entries" onRetry={() => void list.refetch()} />
       ) : list.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading entries">
           {Array.from({ length: 6 }, (_, i) => (

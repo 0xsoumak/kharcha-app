@@ -95,7 +95,13 @@ export default function Overview() {
           {s.investedPaise > 0 && <Investing s={s} />}
           <PaceChart s={s} />
           <CategoryDonut s={s} />
-          {rhythm.data ? <WeekdayChart data={rhythm.data} /> : <Skeleton height={260} />}
+          {rhythm.data ? (
+            <WeekdayChart data={rhythm.data} />
+          ) : rhythm.isError ? (
+            <LoadError title="Couldn’t load weekly rhythm" onRetry={() => void rhythm.refetch()} />
+          ) : (
+            <Skeleton height={260} />
+          )}
         </View>
       )}
     </Screen>

@@ -12,6 +12,7 @@ import { TxRowButton } from "../components/TxRow";
 import { Link, useSearchParams } from "react-router";
 import { Amount } from "../components/Amount";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 import { BudgetLineKey, LIMIT_MARK, Meter, PACE_MARK, meterScale } from "../components/Meter";
 import { today as getToday } from "../lib/api";
 import {
@@ -99,7 +100,7 @@ export default function Overview() {
       </header>
 
       {summary.isError ? (
-        <ErrorCard onRetry={() => void summary.refetch()} />
+        <LoadError title="Couldn’t load this cycle" onRetry={() => void summary.refetch()} />
       ) : !summary.data ? (
         <OverviewSkeleton />
       ) : (
@@ -131,11 +132,23 @@ export default function Overview() {
             <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-8">
               {history.data ? (
                 <CycleHistory data={history.data} />
+              ) : history.isError ? (
+                <LoadError
+                  compact
+                  title="Couldn’t load past cycles"
+                  onRetry={() => void history.refetch()}
+                />
               ) : (
                 <div className="h-96 animate-pulse rounded-[2rem] bg-surface" />
               )}
               {rhythm.data ? (
                 <WeekdayChart data={rhythm.data} />
+              ) : rhythm.isError ? (
+                <LoadError
+                  compact
+                  title="Couldn’t load weekly rhythm"
+                  onRetry={() => void rhythm.refetch()}
+                />
               ) : (
                 <div className="h-80 animate-pulse rounded-[2rem] bg-surface" />
               )}
@@ -511,9 +524,21 @@ function Recent() {
           ))}
         </ul>
       ) : recent.isError ? (
-        <p className="mt-6 text-muted">Couldn’t load recent entries.</p>
+        <p className="mt-6 text-muted">
+          Couldn’t load recent entries.{" "}
+          <button
+            type="button"
+            onClick={() => void recent.refetch()}
+            className="font-semibold text-accent underline"
+          >
+            Try again
+          </button>
+        </p>
       ) : recent.data.length === 0 ? (
-        <p className="mt-6 text-muted">Nothing here yet. Press N to add your first entry.</p>
+        <p className="mt-6 text-muted">
+          Nothing here yet. Add your first entry with{" "}
+          <span className="font-semibold text-ink">+ Add</span>.
+        </p>
       ) : (
         <ul className="-mx-3 mt-2 flex flex-col">
           {recent.data.map((t) => (
@@ -567,25 +592,6 @@ function OverviewSkeleton() {
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading overview">
       <div className="h-80 animate-pulse rounded-[2rem] bg-surface" />
       <div className="h-96 animate-pulse rounded-[2rem] bg-surface" />
-    </div>
-  );
-}
-
-function ErrorCard({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-col items-start gap-4 rounded-[2rem] bg-surface p-8">
-      <p className="flex items-center gap-2 text-xl font-bold text-over">
-        <Icon name="alert" size={24} />
-        Couldn’t load this cycle
-      </p>
-      <p className="text-muted">Check your connection and try again.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="press h-12 rounded-2xl bg-accent px-6 font-bold text-on-accent"
-      >
-        Try again
-      </button>
     </div>
   );
 }

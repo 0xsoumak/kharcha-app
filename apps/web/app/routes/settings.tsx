@@ -426,6 +426,17 @@ function Devices() {
       <h3 className="label">Trusted devices</h3>
       {devices.isPending ? (
         <div className="mt-3 h-40 animate-pulse rounded-2xl bg-raised" aria-busy="true" />
+      ) : devices.isError ? (
+        <p role="alert" className="mt-3 text-muted">
+          Couldn’t load your devices.{" "}
+          <button
+            type="button"
+            onClick={() => void devices.refetch()}
+            className="font-semibold text-accent underline"
+          >
+            Try again
+          </button>
+        </p>
       ) : (
         <ul className="mt-2 flex flex-col">
           {(devices.data ?? []).map((d) => (
