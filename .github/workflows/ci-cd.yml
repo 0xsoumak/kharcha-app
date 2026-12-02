@@ -40,5 +40,13 @@ jobs:
         run: |
           pnpm --filter @kharcha/web build
           cd apps/api
+          # D1 Time Travel restore point if the migration goes wrong (docs/deploy.md).
+          echo "Restore point (before migrations): \`$(date -u +%Y-%m-%dT%H:%M:%SZ)\`" >> "$GITHUB_STEP_SUMMARY"
           pnpm exec wrangler d1 migrations apply kharcha --remote
           pnpm exec wrangler deploy
+
+      - name: Smoke test
+        if: github.ref == 'refs/heads/main'
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://kharcha.soumak.workers.dev/api/health
+          curl -fsS -o /dev/null https://kharcha.soumak.workers.dev/

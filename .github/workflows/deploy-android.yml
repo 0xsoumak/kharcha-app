@@ -1,0 +1,80 @@
+name: Deploy Android
+
+# On main: if the native layer (fingerprint) already has an APK, ship the JS as an
+# over-the-air update; otherwise build a new APK. Run by hand to force a new APK.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - packages/**
+      - pnpm-lock.yaml
+      - .github/workflows/deploy-android.yml
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: Build a new APK even if the native layer hasn't changed
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-android
+  cancel-in-progress: false # never cut a build or update off halfway
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+
+      # This runs beside CI/CD, so check what ships before shipping it.
+      - run: pnpm turbo run lint typecheck --filter=@kharcha/mobile...
+        working-directory: .
+      - run: pnpm test
+        working-directory: .
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Native layer changed?
+        id: fp
+        run: |
+          hash=$(npx expo-updates fingerprint:generate --platform android | jq -r .hash)
+          builds=$(eas build:list --platform android --profile preview --status finished \
+            --runtime-version "$hash" --limit 1 --json --non-interactive)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          if [ "${{ inputs.force_build }}" = "true" ] || [ "$(echo "$builds" | jq length)" = "0" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Fingerprint \`$hash\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build APK
+        if: steps.fp.outputs.build == 'true'
+        run: |
+          url=$(eas build --platform android --profile preview --non-interactive --wait --json \
+            | jq -r '.[0].artifacts.buildUrl')
+          echo "New APK (native change): $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Over-the-air update
+        if: steps.fp.outputs.build == 'false'
+        env:
+          EXPO_PUBLIC_API_URL: https://kharcha.soumak.workers.dev
+        run: |
+          eas update --channel production --platform android --non-interactive \
+            --message "$(git log -1 --pretty=%s)"
+          echo "Over-the-air update published to \`production\`" >> "$GITHUB_STEP_SUMMARY"

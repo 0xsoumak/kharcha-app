@@ -39,9 +39,30 @@ database (`apps/web/e2e/server.ts`).
 
 ## What a deploy does
 
-Lint → typecheck → tests → build web → `wrangler d1 migrations apply --remote` → `wrangler deploy`.
+Lint → typecheck → tests → build web → record a restore point in the run summary →
+`wrangler d1 migrations apply --remote` → `wrangler deploy` → smoke test (`/api/health` and `/`).
 Nothing is rolled back automatically, so keep migrations backward-compatible (add, don't rename
 or drop in the same deploy). Playwright + axe run locally: `pnpm --filter @kharcha/web e2e`.
+
+## Android app
+
+[`deploy-android.yml`](../.github/workflows/deploy-android.yml) runs on pushes to `main` that touch
+`apps/mobile` or `packages/*`. It hashes the native layer (Expo fingerprint = the app's runtime
+version). If a finished `preview` APK with that hash exists, the JS goes out as an over-the-air
+update on the `production` channel; otherwise EAS builds a new APK and the run summary links it.
+Run the workflow by hand (Actions → Deploy Android → Run workflow) to force a new APK.
+
+One-time setup:
+
+1. Sign in to Expo and create the project: `cd apps/mobile && npx eas-cli login && npx eas-cli init`.
+   Paste the printed project ID into `EAS_PROJECT_ID` in `apps/mobile/app.config.ts` and commit.
+2. Create an access token (expo.dev → Account settings → Access tokens) and add it as the
+   repository secret `EXPO_TOKEN`.
+3. The first run builds the APK (no build has this fingerprint yet). Install it from the link,
+   then merge a JS-only change and check that the app picks it up: updates download on launch and
+   apply on the next launch.
+
+Builds point at `https://kharcha.soumak.workers.dev` (`eas.json` and the update step).
 
 ## Recovery
 
