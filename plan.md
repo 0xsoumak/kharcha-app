@@ -49,7 +49,7 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 - [x] Root scripts: `lint`, `typecheck`, `test`, `build`, `dev`
 - [x] `scripts/` folder wired to root `pnpm kharcha:*` commands
 - [x] `ci.yml` skeleton: install (cached pnpm) → lint → typecheck → test
-- [x] Conventional commits (commitlint + husky `commit-msg` hook, checked in CI on PRs) + Dependabot config (14-day cooldown, grouped)
+- [x] Conventional commits (commitlint + husky `commit-msg` hook, checked in CI on PRs); dependency updates by hand (Dependabot removed)
 - [ ] GitHub repo created, branch protection on `main` (CI required)
 
 **Done when:** `pnpm lint && pnpm typecheck && pnpm test` passes locally and in CI on an empty monorepo.
