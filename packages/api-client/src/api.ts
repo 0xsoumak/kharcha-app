@@ -83,6 +83,11 @@ export function createApi(clientOrOptions: Client | ClientOptions = {}) {
       restore: (id: string) => unwrap(api.transactions[":id"].restore.$post({ param: { id } })),
     },
 
+    entries: {
+      /** "Describe it": free text → a draft for the review form (AI, rules as fallback). */
+      parse: (text: string) => unwrap(api.entries.parse.$post({ json: { text } })),
+    },
+
     categories: {
       /** Active only, unless `archived` is true. */
       list: (opts: { archived?: boolean } = {}) =>

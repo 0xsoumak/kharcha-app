@@ -5,6 +5,7 @@ import { authRoutes } from "./routes/auth";
 import { budgetRoutes } from "./routes/budgets";
 import { categoryRoutes } from "./routes/categories";
 import { deviceRoutes } from "./routes/devices";
+import { entryRoutes } from "./routes/entries";
 import { insightsRoutes } from "./routes/insights";
 import { exportRoutes } from "./routes/export";
 import { securityRoutes } from "./routes/security";
@@ -34,6 +35,7 @@ export function createApp({ now = Date.now }: AppOptions = {}) {
     .route("/devices", deviceRoutes)
     .route("/security", securityRoutes)
     .route("/transactions", transactionRoutes)
+    .route("/entries", entryRoutes)
     .route("/categories", categoryRoutes)
     .route("/budgets", budgetRoutes)
     .route("/summary", summaryRoutes)

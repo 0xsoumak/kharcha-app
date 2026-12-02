@@ -10,7 +10,7 @@ import {
   categoryKindFor,
   formatPaise,
   parseRupeesToPaise,
-  type EntryDraft,
+  type ParsedEntry,
   type LocalDate,
   type PaymentMethod,
   type Transaction,
@@ -199,6 +199,8 @@ function AddEntryDialog({
   const [describeError, setDescribeError] = useState<string | null>(null);
   /** The sentence the form was filled from, while the user reviews it. */
   const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  /** Whether that fill came from the AI (saved as the entry's source). */
+  const [filledByAi, setFilledByAi] = useState(false);
 
   // Pick the view during render (not in an effect) so initial focus lands in it.
   const [wasOpen, setWasOpen] = useState(open);
@@ -282,7 +284,7 @@ function AddEntryDialog({
     }
   }
 
-  function applyDraft(d: EntryDraft, raw: string) {
+  function applyDraft(d: ParsedEntry, raw: string) {
     const type = d.type ?? "expense";
     const kind = categoryKindFor(type);
     const cat =
@@ -310,6 +312,7 @@ function AddEntryDialog({
           : "Couldn’t tell the category. Pick one.";
     setErrors(next);
     setFilledFrom(raw);
+    setFilledByAi(d.source === "ai");
     setView("form");
     focusSoon(() =>
       next.amount
@@ -349,7 +352,10 @@ function AddEntryDialog({
         onOpenChange(false);
         return;
       }
-      const tx = await create.mutateAsync(input);
+      const tx = await create.mutateAsync({
+        ...input,
+        ...(filledFrom && { source: filledByAi ? "ai" : "manual", rawInput: filledFrom }),
+      });
       setLastMethod(form.method);
       const where = visibleCategories.find((c) => c.id === form.categoryId)?.name ?? "entry";
       toast({

@@ -286,7 +286,7 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 
 - [ ] Insights page — cycle-over-cycle, daily rhythm, weekdays, payment methods
 - [x] "Describe it" mode in the Add dialog: text → draft → the normal form pre-filled for review (never saves unseen; unknown fields left empty and flagged). Rule-based `parseEntryText` in `@kharcha/shared` behind mock `parseEntry` (`POST /entries/parse`)
-- [ ] AI entry backend: `/entries/parse` on Workers AI, falling back to `parseEntryText`; store `source: ai` + `raw_input` on save
+- [x] AI entry backend: `/entries/parse` on Workers AI (Gemma 4 26B-A4B, JSON schema, thinking off, 8 s timeout), merged with and falling back to `parseEntryText`; offline the client parses on-device; store `source: ai` + `raw_input` on save
 - [ ] Unit tests for `parseEntryText`
 - [ ] Receipt / screenshot parsing
 - [ ] Offline-first mobile

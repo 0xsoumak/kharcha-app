@@ -1,10 +1,13 @@
 import type { Db } from "@kharcha/db";
 import type { DevicePlatform } from "@kharcha/shared";
 import type { AuthSecrets } from "./auth/credentials";
+import type { AiBinding } from "./data/describe";
 
-/** Worker bindings: D1 plus the three auth secrets. */
+/** Worker bindings: D1, Workers AI and the three auth secrets. */
 export interface Env extends AuthSecrets {
   DB: D1Database;
+  /** "Describe it" parsing. Optional: without it (tests) the rule-based parser answers. */
+  AI?: AiBinding;
 }
 
 /** Who is making the request, set by `requireAuth`. */

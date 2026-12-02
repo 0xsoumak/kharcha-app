@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIMITS, PAYMENT_METHODS, TX_TYPES } from "../constants";
+import { LIMITS, PAYMENT_METHODS, TX_SOURCES, TX_TYPES } from "../constants";
 import {
   idSchema,
   localDateSchema,
@@ -12,6 +12,12 @@ import {
 
 export const txTypeSchema = z.enum(TX_TYPES);
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
+
+export const describeTextSchema = z
+  .string()
+  .trim()
+  .min(1, { error: "Type what you spent or received." })
+  .max(LIMITS.describe, { error: "Keep it under 300 characters." });
 
 export const noteSchema = z
   .string()
@@ -49,6 +55,28 @@ export const transactionInputSchema = z.object({
   paymentMethod: paymentMethodSchema,
   note: noteSchema.default(""),
   occurredOn: localDateSchema,
+  /** "ai" when the AI parser pre-filled the form; the typed text goes in rawInput. */
+  source: z.enum(TX_SOURCES).default("manual"),
+  rawInput: describeTextSchema.nullable().default(null),
+});
+
+/* ---------- "Describe it": POST /entries/parse ---------- */
+
+/** POST /entries/parse body. */
+export const entryParseInputSchema = z.object({ text: describeTextSchema });
+
+/**
+ * A draft for the review form. Any field the parser couldn't find is null
+ * (never guessed). source says whether the AI or only the rules produced it.
+ */
+export const entryDraftSchema = z.object({
+  type: txTypeSchema.nullable(),
+  amountPaise: paiseSchema.nullable(),
+  categoryId: idSchema.nullable(),
+  paymentMethod: paymentMethodSchema.nullable(),
+  occurredOn: localDateSchema.nullable(),
+  note: z.string(),
+  source: z.enum(["ai", "rules"]),
 });
 
 /** PATCH /transactions/:id — any subset of the create fields. */
@@ -106,6 +134,7 @@ export const transactionPageSchema = z.object({
 });
 
 export type TransactionInput = z.input<typeof transactionInputSchema>;
+export type ParsedEntry = z.output<typeof entryDraftSchema>;
 export type TransactionPatch = z.input<typeof transactionPatchSchema>;
 export type TransactionFilters = z.output<typeof transactionFiltersSchema>;
 export type TransactionPage = z.infer<typeof transactionPageSchema>;

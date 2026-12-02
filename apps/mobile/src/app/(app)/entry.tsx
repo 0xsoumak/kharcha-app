@@ -23,7 +23,7 @@ import {
   parseEntryText,
   parseLocalDate,
   parseRupeesToPaise,
-  type EntryDraft,
+  type ParsedEntry,
   type LocalDate,
   type PaymentMethod,
   type Transaction,
@@ -41,7 +41,8 @@ import {
   type TextInputInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { errorMessage, today as getToday } from "../../lib/api";
+import { ApiClientError } from "@kharcha/api-client";
+import { api, errorMessage, today as getToday } from "../../lib/api";
 import { editingEntry, lastPaymentMethod, rememberPaymentMethod } from "../../lib/entry";
 import { useColors } from "../../lib/prefs";
 import { FONTS } from "../../lib/theme";
@@ -108,6 +109,9 @@ export default function EntryScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [describe, setDescribe] = useState("");
   const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  /** Whether that fill came from the AI (saved as the entry's source). */
+  const [filledByAi, setFilledByAi] = useState(false);
+  const [reading, setReading] = useState(false);
   const amountRef = useRef<TextInputInstance>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -149,13 +153,26 @@ export default function EntryScreen() {
     });
   }
 
-  function fill() {
+  /** The API reads it with Workers AI; offline, the same rules run on the phone. */
+  async function fill() {
     const raw = describe.trim();
-    if (!raw) return;
-    applyDraft(parseEntryText(raw, { categories: categories.data ?? [], today }), raw);
+    if (!raw || reading) return;
+    setReading(true);
+    try {
+      applyDraft(await api.entries.parse(raw), raw);
+    } catch (e) {
+      if (e instanceof ApiClientError && e.status < 500) {
+        toast({ message: errorMessage(e, "Couldn’t read that. Try again, or fill it in below.") });
+        return;
+      }
+      const local = parseEntryText(raw, { categories: categories.data ?? [], today });
+      applyDraft({ ...local, source: "rules" }, raw);
+    } finally {
+      setReading(false);
+    }
   }
 
-  function applyDraft(d: EntryDraft, raw: string) {
+  function applyDraft(d: ParsedEntry, raw: string) {
     const type = d.type ?? "expense";
     const k = categoryKindFor(type);
     const cat =
@@ -182,6 +199,7 @@ export default function EntryScreen() {
           : "Couldn’t tell the category. Pick one.";
     setErrors(next);
     setFilledFrom(raw);
+    setFilledByAi(d.source === "ai");
     setDescribe("");
   }
 
@@ -208,7 +226,10 @@ export default function EntryScreen() {
         toast({ message: "Entry updated" });
         return close();
       }
-      const tx = await create.mutateAsync(input);
+      const tx = await create.mutateAsync({
+        ...input,
+        ...(filledFrom && { source: filledByAi ? "ai" : "manual", rawInput: filledFrom }),
+      });
       rememberPaymentMethod(form.method);
       const where = visible.find((x) => x.id === form.categoryId)?.name ?? "entry";
       toast({
@@ -311,14 +332,16 @@ export default function EntryScreen() {
                     placeholder="e.g. 450 swiggy dinner, upi"
                     returnKeyType="go"
                     maxLength={300}
-                    onSubmitEditing={fill}
+                    onSubmitEditing={() => void fill()}
                   />
                 </View>
                 <Button
                   variant="secondary"
                   title="Fill"
                   disabled={!describe.trim()}
-                  onPress={fill}
+                  busy={reading}
+                  busyTitle="Reading…"
+                  onPress={() => void fill()}
                 />
               </View>
             ))}

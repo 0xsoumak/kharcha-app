@@ -4,7 +4,13 @@
 // Every row carries user_id, and references to categories are composite
 // (user_id, category_id) foreign keys — the database itself refuses a
 // transaction or budget pointing at another user's category.
-import { CATEGORY_KINDS, CATEGORY_NATURES, PAYMENT_METHODS, TX_TYPES } from "@kharcha/shared";
+import {
+  CATEGORY_KINDS,
+  CATEGORY_NATURES,
+  PAYMENT_METHODS,
+  TX_SOURCES,
+  TX_TYPES,
+} from "@kharcha/shared";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -18,8 +24,6 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { users } from "./identity";
 import { inList, isLocalDate, nowIso } from "./util";
-
-export const TX_SOURCES = ["manual", "ai"] as const;
 
 export const categories = sqliteTable(
   "categories",

@@ -25,6 +25,13 @@ export const TX_TYPE_NOUNS: Record<TxType, string> = {
   investment: "Investment",
 };
 
+/**
+ * How an entry was made. manual — typed into the form (including a rule-based
+ * "Describe it" fill); ai — the form was pre-filled by the AI parser, then reviewed.
+ */
+export const TX_SOURCES = ["manual", "ai"] as const;
+export type TxSource = (typeof TX_SOURCES)[number];
+
 export const PAYMENT_METHODS = ["upi", "card", "cash", "bank", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
@@ -93,6 +100,8 @@ export const LIMITS = {
   maxAmountPaise: 10_000_000_000,
   categoryName: 40,
   note: 200,
+  /** "Describe it" text. */
+  describe: 300,
   search: 100,
   email: 254,
   pinLength: 6,

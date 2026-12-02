@@ -1,7 +1,8 @@
 // Data hooks for the screens: the shared TanStack Query hooks from
 // @kharcha/api-client, plus the few that only the web app needs.
 import { useCategories } from "@kharcha/api-client/react";
-import { parseEntryText, type EntryDraft } from "@kharcha/shared";
+import { parseEntryText, type ParsedEntry } from "@kharcha/shared";
+import { ApiClientError } from "@kharcha/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useToast } from "../components/Toast";
@@ -38,16 +39,23 @@ export {
 } from "@kharcha/api-client/react";
 
 /**
- * "Describe it": free text → a draft for the review form. Rule-based and
- * on-device for now; the planned `/entries/parse` (Workers AI) will slot in here.
+ * "Describe it": free text → a draft for the review form. The API reads it
+ * with Workers AI (rules as its fallback); if the API can't be reached, the
+ * same rule-based parser runs here so the form still fills.
  */
 export function useParseEntry() {
   const categories = useCategories();
   return useMutation({
-    mutationFn: async (text: string): Promise<EntryDraft> => {
+    mutationFn: async (text: string): Promise<ParsedEntry> => {
       if (!text.trim()) throw new Error("Type what you spent or received.");
-      const list = categories.data ?? (await api.categories.list());
-      return parseEntryText(text, { categories: list, today: today() });
+      try {
+        return await api.entries.parse(text);
+      } catch (e) {
+        // A real answer from the API (bad input, session ended) is shown as is.
+        if (e instanceof ApiClientError && e.status < 500) throw e;
+        const list = categories.data ?? [];
+        return { ...parseEntryText(text, { categories: list, today: today() }), source: "rules" };
+      }
     },
   });
 }

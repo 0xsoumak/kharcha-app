@@ -21,6 +21,11 @@ database_id = "5ab4e504-22d2-4a37-9013-5d2b62ba7755"
 migrations_dir = "../../packages/db/migrations"
 remote = true
 
+# Workers AI for "Describe it" (src/data/describe.ts). Always runs remotely,
+# also under wrangler dev; the free tier covers it (10k neurons/day).
+[ai]
+binding = "AI"
+
 # Daily maintenance (src/maintenance.ts) at 03:00 IST.
 [triggers]
 crons = ["30 21 * * *"]
