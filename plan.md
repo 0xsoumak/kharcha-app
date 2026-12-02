@@ -214,32 +214,36 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 ## Phase 8 — Android app
 
 ### Setup
-- [ ] Expo + Expo Router, NativeWind (shared preset), Reanimated
-- [ ] Wire `shared`, `api-client`, `charts` packages (Metro monorepo config)
-- [ ] `EXPO_PUBLIC_API_URL`, `runtimeVersion: { policy: "fingerprint" }`
-- [ ] Bearer token auth; tokens in `expo-secure-store`
+- [x] Expo SDK 58 + Expo Router, Reanimated; styles are plain `StyleSheet` on `src/lib/theme.ts` (same tokens as `tokens.css`, checked by a test) instead of NativeWind
+- [x] Wire `shared`, `api-client`, `charts` packages (Metro monorepo config forces one React / React Query)
+- [x] One React for the whole repo: web and `api-client` moved to 19.3.0 (Expo SDK 58's pin)
+- [x] `EXPO_PUBLIC_API_URL`, `runtimeVersion: { policy: "fingerprint" }`
+- [x] Bearer token auth; tokens in `expo-secure-store`
 
 ### Security
-- [ ] App lock with `expo-local-authentication` on launch and after `auto_lock_seconds` in background
-- [ ] "Use PIN" fallback
-- [ ] `expo-screen-capture`: hide in recents, block screenshots
+- [x] App lock with `expo-local-authentication` on launch and after `auto_lock_seconds` in background
+- [x] "Use PIN" fallback (checked by the API, counts toward the lockout)
+- [x] `expo-screen-capture`: hide in recents, block screenshots
 
 ### Screens
-- [ ] Sign-in (email → authenticator → PIN)
-- [ ] Overview with charts (`react-native-svg` drawing `@kharcha/charts` layouts; TalkBack labels + readouts)
-- [ ] Add/edit entry
-- [ ] Transactions list
-- [ ] Budgets
-- [ ] Settings (incl. devices, PIN, hide amounts)
-- [ ] DEV badge
+- [x] Sign-in (email → authenticator → PIN), Welcome back, Forgot PIN, backup code + re-link
+- [x] Overview with charts: Pace, Where it went, Weekly rhythm (`react-native-svg` drawing `@kharcha/charts` layouts; tap/drag to read, TalkBack "adjustable" + spoken readout)
+- [x] Add/edit entry (incl. "Describe it", delete + Undo)
+- [x] Transactions list (Activity: search, type + range filters, totals, infinite scroll)
+- [x] Budgets (overall cap + category limits; categories are managed on the web)
+- [x] Settings (appearance, cycle start day, devices, PIN, backup codes, re-link, app lock, CSV export, sign out)
+- [x] DEV badge
 
 ### Online-only handling
-- [ ] Network status detection
-- [ ] Failed saves keep the form filled with a retry action
+- [x] Network status detection (NetInfo → offline banner; queries pause, saves fail fast)
+- [x] Failed saves keep the form filled with a retry action
 
 ### Checks
-- [ ] Typecheck + `expo-doctor` added to `ci.yml`
+- [x] Typecheck + `expo-doctor` added to `ci-cd.yml`
+- [x] Android bundle builds (`expo export --platform android`) with a single React in it
 - [ ] Manual QA on device: biometric lock, secure storage, screenshot blocking
+
+> Run it on the phone with Expo Go: copy `apps/mobile/.env.example` to `.env.local`, set `EXPO_PUBLIC_API_URL`, then `pnpm --filter @kharcha/mobile dev` and scan the QR code. On Windows start it from an upper-case `D:\…` path (PowerShell): from a lower-case `d:` shell Metro fails with `d:\D:\…` paths. Not on mobile (web only): category management, money-flow / history / heatmap charts, custom date ranges in Activity.
 
 **Done when:** a preview APK installed on the phone can sign in, add entries and lock/unlock with fingerprint.
 

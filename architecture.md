@@ -56,7 +56,7 @@ This document covers architecture only; visual design lives in the design canvas
 | Web | React + React Router v8 in **SPA mode** (no SSR), Vite |
 | Web UI | Base UI + Tailwind CSS + Motion |
 | Mobile | Expo (React Native) + Expo Router |
-| Mobile UI | NativeWind (Tailwind classes) + Reanimated |
+| Mobile UI | React Native `StyleSheet` with the same colour tokens as web (`apps/mobile/src/lib/theme.ts`, kept equal to `tokens.css` by a test) + Reanimated |
 | Charts | d3 modules for maths only (`d3-scale`, `d3-shape`, `d3-sankey`) in `packages/charts`; drawn as SVG by React on web and `react-native-svg` on Android. d3 never touches the DOM. Every chart has keyboard/tap reading, a live text readout and a table view. |
 | Mobile security | `expo-local-authentication` (fingerprint), `expo-secure-store` (tokens), `expo-screen-capture` (hide content in recents / block screenshots) |
 | Auth | Custom (no auth library): TOTP + PIN + device trust |
@@ -215,7 +215,7 @@ Per cycle, computed in SQL (aggregations, never row-by-row in JS):
 | Transport | Cookies: `HttpOnly; Secure; SameSite=Strict; Path=/api` | `Authorization: Bearer` |
 | Device trust | 180 days, refreshed on use | 180 days, refreshed on use |
 | Session | 30 min idle / 12 h absolute → PIN again | 30 days; app access gated by local fingerprint/PIN lock |
-| Storage | Browser cookies | `expo-secure-store` (fingerprint-protected) |
+| Storage | Browser cookies | `expo-secure-store` (Android Keystore-encrypted, excluded from backups); using them is gated by the fingerprint/PIN app lock |
 
 - Mutating requests require a custom header (`X-Kharcha: 1`) in addition to SameSite cookies (CSRF defence).
 - Users can list and revoke devices; revoking kills that device's sessions immediately.
@@ -283,10 +283,10 @@ Per cycle, computed in SQL (aggregations, never row-by-row in JS):
 
 ## 12. Android app
 
-- Expo + Expo Router; NativeWind for styles (shares the Tailwind token preset with web); Reanimated for micro-interactions.
+- Expo + Expo Router; plain `StyleSheet` styles on the same colour tokens as web (`src/lib/theme.ts`, checked against `tokens.css` by a test — NativeWind was dropped: its stable release needs Tailwind v3 and the tokens are Tailwind v4); Reanimated for micro-interactions.
 - Shares `shared`, `api-client` (Hono RPC + TanStack Query) and `charts` packages with web.
-- App lock: `expo-local-authentication` on launch and after background timeout; PIN fallback.
-- Tokens in `expo-secure-store`.
+- App lock: `expo-local-authentication` (strong biometrics only, i.e. fingerprint) on launch and after `auto_lock_seconds` in the background. "Use PIN" sends the Kharcha PIN to `/auth/pin` with this phone's device token, so it's checked server-side and counts toward the 5-wrong-PINs lockout; it needs a connection.
+- Tokens in `expo-secure-store`: the last email, one device token per email (dev and prod can both stay trusted), and the session token.
 - `expo-screen-capture` to hide content in recent apps and block screenshots.
 - Online-only: network status detection, failed saves keep the form filled with a retry action.
 - API URL via `EXPO_PUBLIC_API_URL`.

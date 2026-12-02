@@ -10,16 +10,19 @@ const localDateFormatters = new Map<string, Intl.DateTimeFormat>();
 export function toLocalDate(instant: Date, timeZone = DEFAULT_TIMEZONE): LocalDate {
   let f = localDateFormatters.get(timeZone);
   if (!f) {
-    // en-CA formats as YYYY-MM-DD.
-    f = new Intl.DateTimeFormat("en-CA", {
+    f = new Intl.DateTimeFormat("en-US", {
       timeZone,
       year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
+      month: "numeric",
+      day: "numeric",
     });
     localDateFormatters.set(timeZone, f);
   }
-  return f.format(instant);
+  // Read the parts rather than trusting a locale's layout: Hermes on Android
+  // formats with the phone's ICU data, which differs between Android versions.
+  const parts = f.formatToParts(instant);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return makeLocalDate(part("year"), part("month"), part("day"));
 }
 
 export function todayLocal(timeZone = DEFAULT_TIMEZONE): LocalDate {

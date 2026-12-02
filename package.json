@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "turbo run dev --filter=@kharcha/web --filter=@kharcha/api",
+    "dev": "turbo run dev --filter=@kharcha/web --filter=@kharcha/api --filter=@kharcha/mobile",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "eslint . && turbo run lint",

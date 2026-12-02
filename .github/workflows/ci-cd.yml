@@ -26,6 +26,11 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Expo doctor (Android app)
+        # A flaky registry call shouldn't block a deploy; real problems still fail.
+        env:
+          EXPO_DOCTOR_WARN_ON_NETWORK_ERRORS: "1"
+        run: pnpm --filter @kharcha/mobile run doctor:expo
 
       - name: Deploy
         if: github.ref == 'refs/heads/main'

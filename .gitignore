@@ -19,3 +19,6 @@ coverage/
 test-results/
 playwright-report/
 **/e2e/.auth/
+
+# Expo (apps/mobile): generated on `expo start`
+expo-env.d.ts

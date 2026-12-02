@@ -1,4 +1,14 @@
 {
-  "extends": "@kharcha/config/tsconfig/react.json",
-  "include": ["src"]
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "allowJs": false,
+    // workers-types: the API source is type-checked through @kharcha/api-client.
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["src", "app.config.ts"]
 }
