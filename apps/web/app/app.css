@@ -115,6 +115,20 @@
   }
 }
 
+/* Boot screen: an accent bar sweeping under the mark. Under reduced motion
+   (below) it stops as a static partial bar. */
+@keyframes boot-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.boot-bar {
+  animation: boot-sweep 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

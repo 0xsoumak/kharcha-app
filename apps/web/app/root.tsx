@@ -30,6 +30,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#121212" />
         <meta name="color-scheme" content="dark" />
+        <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT_SCRIPT }} />
         <Meta />
         <Links />
@@ -60,10 +63,16 @@ export default function App() {
   );
 }
 
+/** Boot screen: pre-rendered into index.html, so it shows before any JS runs. */
 export function HydrateFallback() {
   return (
-    <div className="grid min-h-dvh place-items-center">
-      <p className="label">Loading Kharcha…</p>
+    <div className="grid min-h-dvh place-items-center" role="status" aria-label="Loading Kharcha">
+      <div className="flex flex-col items-center gap-6">
+        <img src="/icon-192.png" alt="" width={88} height={88} className="rounded-[1.4rem]" />
+        <div className="h-1 w-24 overflow-hidden rounded-full bg-raised">
+          <div className="boot-bar h-full w-2/5 rounded-full bg-accent" />
+        </div>
+      </div>
     </div>
   );
 }

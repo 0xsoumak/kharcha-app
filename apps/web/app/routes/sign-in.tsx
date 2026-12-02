@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Logo } from "../components/Logo";
 import { ApiClientError } from "@kharcha/api-client";
 import { redirect, useLoaderData, useLocation, useNavigate } from "react-router";
 import { CodeInput } from "../components/CodeInput";
@@ -67,9 +68,7 @@ export default function SignIn() {
   return (
     <div className="flex min-h-dvh flex-col px-4 py-6 sm:px-6">
       <header className="mx-auto flex w-full max-w-md items-center justify-between">
-        <span className="text-3xl font-extrabold tracking-tight">
-          kharcha<span className="text-accent">.</span>
-        </span>
+        <Logo />
       </header>
 
       <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">

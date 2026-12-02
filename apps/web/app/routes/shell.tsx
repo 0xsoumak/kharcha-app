@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Logo } from "../components/Logo";
 import { NavLink, Outlet, redirect, useNavigate } from "react-router";
 import { AddButton, AddEntryProvider, useAddEntry } from "../components/AddEntry";
 import { Icon, type IconName } from "../components/Icon";
@@ -109,9 +110,7 @@ function Brand() {
   const me = useMe();
   return (
     <div className="flex items-center gap-3">
-      <span className="text-3xl font-extrabold tracking-tight">
-        kharcha<span className="text-accent">.</span>
-      </span>
+      <Logo />
       {me.data?.isDev && (
         <span
           className="rounded-lg border-2 border-near px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-near"

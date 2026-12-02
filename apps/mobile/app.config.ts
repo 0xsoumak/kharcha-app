@@ -17,6 +17,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: "dark",
   backgroundColor: "#121212",
   platforms: ["android"],
+  // Rendered by apps/web/scripts/icons.mjs (pnpm --filter @kharcha/web icons).
+  icon: "./assets/icon.png",
   // Over-the-air updates only reach builds with the same native layer: the
   // runtime version is a hash of it, so a native change needs a new APK.
   runtimeVersion: { policy: "fingerprint" },
@@ -24,6 +26,11 @@ const config: ExpoConfig = {
   updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   android: {
     package: "app.kharcha",
+    adaptiveIcon: {
+      foregroundImage: "./assets/adaptive-icon.png",
+      monochromeImage: "./assets/monochrome-icon.png",
+      backgroundColor: "#121212",
+    },
     // Tokens live in the Keystore-backed secure store; never in Android backups.
     allowBackup: false,
   },
@@ -32,7 +39,10 @@ const config: ExpoConfig = {
     "expo-secure-store",
     "expo-font",
     "expo-local-authentication",
-    ["expo-splash-screen", { backgroundColor: "#121212" }],
+    [
+      "expo-splash-screen",
+      { backgroundColor: "#121212", image: "./assets/splash-icon.png", imageWidth: 120 },
+    ],
   ],
 };
 

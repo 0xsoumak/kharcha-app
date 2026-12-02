@@ -8,14 +8,43 @@ import { IconButton } from "./Button";
 import { OfflineBanner } from "./OfflineBanner";
 import { T } from "./Text";
 
+/** The app mark (the icon's "K." on a raised tile) beside the "kharcha." wordmark. */
 export function Brand({ size = 28 }: { size?: number }) {
+  const { colors: c } = usePrefs();
+  const tile = Math.round(size * 1.4);
   return (
-    <T size={size} weight="extrabold" accessibilityRole="header" accessibilityLabel="Kharcha">
-      kharcha
-      <T size={size} weight="extrabold" tone="accent">
-        .
+    <View
+      style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel="Kharcha"
+    >
+      <View
+        style={{
+          width: tile,
+          height: tile,
+          borderRadius: tile * 0.28,
+          backgroundColor: c.raised,
+          borderWidth: 1,
+          borderColor: c.line,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <T size={size * 0.9} weight="extrabold">
+          K
+          <T size={size * 0.9} weight="extrabold" tone="accent">
+            .
+          </T>
+        </T>
+      </View>
+      <T size={size} weight="extrabold">
+        kharcha
+        <T size={size} weight="extrabold" tone="accent">
+          .
+        </T>
       </T>
-    </T>
+    </View>
   );
 }
 
