@@ -14,6 +14,7 @@ import {
   type Category,
   type CategorySummary,
   type CycleSummary,
+  DEFAULT_CYCLE_START_DAY,
 } from "@kharcha/shared";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
@@ -33,7 +34,7 @@ import { TxRow } from "../../../ui/TxRow";
 
 export default function Overview() {
   const me = useMe();
-  const startDay = me.data?.settings.cycleStartDay ?? 7;
+  const startDay = me.data?.settings.cycleStartDay ?? DEFAULT_CYCLE_START_DAY;
   const current = cycleFor(getToday(), startDay);
   const [picked, setPicked] = useState<string | null>(null);
   const cycle = picked ? cycleFor(picked, startDay) : current;

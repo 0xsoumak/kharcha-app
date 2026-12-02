@@ -15,6 +15,7 @@ import {
   type LocalDate,
   type Transaction,
   type TxType,
+  DEFAULT_CYCLE_START_DAY,
 } from "@kharcha/shared";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, SectionList, TextInput, View } from "react-native";
@@ -48,7 +49,7 @@ export default function Activity() {
   const money = useMoneyText();
   const me = useMe();
   const today = getToday();
-  const cycle = cycleFor(today, me.data?.settings.cycleStartDay ?? 7);
+  const cycle = cycleFor(today, me.data?.settings.cycleStartDay ?? DEFAULT_CYCLE_START_DAY);
   const [q, setQ] = useState("");
   const [type, setType] = useState<TxType | null>(null);
   const [range, setRange] = useState<Range>("cycle");

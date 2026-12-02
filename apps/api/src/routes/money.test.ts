@@ -14,9 +14,9 @@ import { runMaintenance } from "../maintenance";
 import { setup, type TestUser } from "../test/harness";
 
 const DAY = 86_400_000;
-/** START (harness) is 2026-11-30 12:00 IST; cycles start on the 7th. */
+/** START (harness) is 2026-11-30 12:00 IST; cycles are calendar months (the default). */
 const TODAY = "2026-11-30";
-const CYCLE = "2026-11-07";
+const CYCLE = "2026-11-01";
 
 let t: ReturnType<typeof setup>;
 let prod: TestUser;
@@ -326,7 +326,7 @@ describe("summary", () => {
     [...data.categories].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 
   it("matches the shared reference maths for the current and past cycles", async () => {
-    for (const start of [CYCLE, "2026-10-07", "2026-09-07", "2026-12-07"]) {
+    for (const start of [CYCLE, "2026-10-01", "2026-09-01", "2026-12-01"]) {
       const r = await devWeb.get(`/summary?cycle=${start}`);
       expect(r.status).toBe(200);
       const want = computeSummary({
@@ -342,12 +342,16 @@ describe("summary", () => {
 
   it("any date in a cycle resolves to that cycle", async () => {
     const r = await devWeb.get("/summary?cycle=2026-11-20");
-    expect(r.json.cycle).toEqual({ start: CYCLE, end: "2026-12-06", days: 30 });
-    expect(r.json.progress).toEqual({ phase: "current", elapsed: 24, ratio: 24 / 30 });
-    expect(r.json.daily).toHaveLength(24);
+    expect(r.json.cycle).toEqual({ start: CYCLE, end: "2026-11-30", days: 30 });
+    expect(r.json.progress).toEqual({ phase: "current", elapsed: 30, ratio: 1 });
+    expect(r.json.daily).toHaveLength(30);
   });
 
   it("totals, kept, pace and forecast from scratch", async () => {
+    // Mid-cycle pace needs a cycle that is still running: the engine still takes any
+    // start day, so this one runs 7 Nov – 6 Dec (day 24 of 30).
+    await me.patch("/settings", { cycleStartDay: 7 });
+    const PAYDAY = "2026-11-07";
     const rent = await makeCategory(me, { name: "Rent", nature: "fixed", emoji: "🏠" });
     const food = await makeCategory(me, { name: "Food" });
     const salary = await makeCategory(me, { name: "Salary", kind: "income", emoji: "💼" });
@@ -369,7 +373,7 @@ describe("summary", () => {
     const gone = await addEntry(me, { amountPaise: 999_900, categoryId: food.id });
     await me.del(`/transactions/${gone.json.id}`);
 
-    const s = (await me.get(`/summary?cycle=${CYCLE}`)).json;
+    const s = (await me.get(`/summary?cycle=${PAYDAY}`)).json;
     expect(s).toMatchObject({
       spentPaise: 2_480_000,
       incomePaise: 8_000_000,
@@ -391,7 +395,7 @@ describe("summary", () => {
       status: "ok",
     });
     expect(s.daily[0]).toEqual({
-      date: CYCLE,
+      date: PAYDAY,
       spentPaise: 2_000_000,
       flexiblePaise: 0,
       runningPaise: 2_000_000,
@@ -420,9 +424,9 @@ describe("insights", () => {
     const r = await devWeb.get(`/insights/cycles?cycle=${CYCLE}&count=4`);
     expect(r.status).toBe(200);
     expect(r.json.map((x: { start: string }) => x.start)).toEqual([
-      "2026-08-07",
-      "2026-09-07",
-      "2026-10-07",
+      "2026-08-01",
+      "2026-09-01",
+      "2026-10-01",
       CYCLE,
     ]);
     for (const row of r.json) {
@@ -506,8 +510,8 @@ describe("budgets", () => {
     ).toBe(2);
 
     expect((await cap(CYCLE)).capPaise).toBe(4_000_000);
-    expect((await cap("2026-10-07")).capPaise).toBeNull(); // before it existed
-    expect((await cap("2027-03-07")).capPaise).toBe(4_000_000); // carries forward
+    expect((await cap("2026-10-01")).capPaise).toBeNull(); // before it existed
+    expect((await cap("2027-03-01")).capPaise).toBe(4_000_000); // carries forward
 
     // Next cycle: lower it, then remove the food limit.
     t.advance(10 * DAY);
@@ -515,7 +519,7 @@ describe("budgets", () => {
     await me.put("/budgets", { categoryId: null, amountPaise: 3_500_000 });
     await me.put("/budgets", { categoryId: food.id, amountPaise: null });
 
-    const now = await cap("2026-12-07");
+    const now = await cap("2026-12-01");
     expect(now.capPaise).toBe(3_500_000);
     expect(now.rows).toEqual([{ category: food, limitPaise: null, spentPaise: 0, status: "none" }]);
     const before = await cap(CYCLE);
@@ -628,26 +632,26 @@ describe("categories", () => {
 describe("settings", () => {
   it("get and patch; the cycle start day changes cycle boundaries", async () => {
     expect((await me.get("/settings")).json).toEqual({
-      cycleStartDay: 7,
+      cycleStartDay: 1,
       timezone: "Asia/Kolkata",
       autoLockSeconds: 60,
       hideAmountsDefault: false,
     });
     const r = await me.patch("/settings", {
-      cycleStartDay: 1,
+      cycleStartDay: 7,
       autoLockSeconds: 300,
       hideAmountsDefault: true,
     });
     expect(r.json).toEqual({
-      cycleStartDay: 1,
+      cycleStartDay: 7,
       timezone: "Asia/Kolkata",
       autoLockSeconds: 300,
       hideAmountsDefault: true,
     });
-    expect((await me.get("/auth/me")).json.settings.cycleStartDay).toBe(1);
+    expect((await me.get("/auth/me")).json.settings.cycleStartDay).toBe(7);
     expect((await me.get(`/summary?cycle=${TODAY}`)).json.cycle).toMatchObject({
-      start: "2026-11-01",
-      end: "2026-11-30",
+      start: "2026-11-07",
+      end: "2026-12-06",
     });
 
     for (const bad of [{ cycleStartDay: 0 }, { autoLockSeconds: 45 }, { timezone: "UTC" }, {}]) {
@@ -657,7 +661,7 @@ describe("settings", () => {
 
   it("creates the row if a user has none", async () => {
     t.exec("DELETE FROM settings WHERE user_id = ?", prod.id);
-    expect((await me.get("/settings")).json.cycleStartDay).toBe(7);
+    expect((await me.get("/settings")).json.cycleStartDay).toBe(1);
     expect((await me.patch("/settings", { cycleStartDay: 15 })).json.cycleStartDay).toBe(15);
   });
 });

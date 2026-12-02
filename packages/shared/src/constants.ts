@@ -93,7 +93,7 @@ export type AutoLockSeconds = (typeof AUTO_LOCK_OPTIONS)[number];
 export const DEFAULT_AUTO_LOCK_SECONDS: AutoLockSeconds = 60;
 
 export const DEFAULT_TIMEZONE = "Asia/Kolkata";
-export const DEFAULT_CYCLE_START_DAY = 7;
+export const DEFAULT_CYCLE_START_DAY = 1;
 
 export const LIMITS = {
   /** ₹10 crore — far above any real entry, well inside Number.MAX_SAFE_INTEGER. */

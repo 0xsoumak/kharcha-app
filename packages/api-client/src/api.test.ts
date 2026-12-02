@@ -72,8 +72,8 @@ describe("api-client", () => {
 
     const history = await api.insights.cycles("2026-11-07", 2);
     expect(history.map((h) => [h.start, h.spentPaise])).toEqual([
-      ["2026-10-07", 0],
-      ["2026-11-07", 45_000],
+      ["2026-10-01", 0],
+      ["2026-11-01", 45_000],
     ]);
     expect((await api.insights.weekdays("2026-11-07")).days).toHaveLength(7);
   });

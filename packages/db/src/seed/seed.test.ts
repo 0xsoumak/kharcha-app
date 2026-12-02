@@ -187,7 +187,7 @@ describe("database rules", () => {
 });
 
 describe("dev data is realistic", () => {
-  const cycle = cycleFor(TODAY, 7);
+  const cycle = cycleFor(TODAY, data.settings.cycleStartDay);
   const summary = computeSummary({
     cycle,
     today: TODAY,
@@ -206,7 +206,7 @@ describe("dev data is realistic", () => {
 
   it("covers about three past cycles plus the current one", () => {
     const first = data.transactions.map((t) => t.occurredOn).sort()[0]!;
-    expect(first).toBe("2026-08-07");
+    expect(first).toBe("2026-08-01");
     expect(data.transactions.every((t) => t.occurredOn <= TODAY)).toBe(true);
   });
 

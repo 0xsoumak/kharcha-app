@@ -8,6 +8,7 @@ import {
   parseRupeesToPaise,
   type BudgetRow,
   type LimitStatus,
+  DEFAULT_CYCLE_START_DAY,
 } from "@kharcha/shared";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
@@ -34,7 +35,7 @@ interface Editing {
 export default function Budgets() {
   const c = useColors();
   const me = useMe();
-  const cycle = cycleFor(getToday(), me.data?.settings.cycleStartDay ?? 7);
+  const cycle = cycleFor(getToday(), me.data?.settings.cycleStartDay ?? DEFAULT_CYCLE_START_DAY);
   const view = useBudgets(cycle.start);
   const [editing, setEditing] = useState<Editing | null>(null);
 

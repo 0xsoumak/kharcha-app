@@ -20,8 +20,8 @@ describe("cycleFor", () => {
     expect(cycleFor("2026-11-06", 7).start).toBe("2026-10-07");
   });
 
-  it("defaults to starting on the 7th", () => {
-    expect(cycleFor("2026-11-30").start).toBe("2026-11-07");
+  it("defaults to calendar months (the 1st)", () => {
+    expect(cycleFor("2026-11-30").start).toBe("2026-11-01");
   });
 
   it("start day 1 matches calendar months", () => {

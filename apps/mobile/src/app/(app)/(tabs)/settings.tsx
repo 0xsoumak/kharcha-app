@@ -1,4 +1,4 @@
-// Settings: appearance (this phone), budget cycle, security (devices, PIN,
+// Settings: appearance (this phone), security (devices, PIN,
 // backup codes, authenticator, app lock), CSV export, account.
 import { ApiClientError } from "@kharcha/api-client";
 import {
@@ -52,7 +52,6 @@ export default function Settings() {
   return (
     <Screen title="Settings">
       <Appearance />
-      <BudgetCycle />
       <Security />
       <Data />
       <Account />
@@ -222,61 +221,6 @@ function Appearance() {
           )
         }
       />
-    </Section>
-  );
-}
-
-/* ---------- Budget cycle ---------- */
-
-function BudgetCycle() {
-  const me = useMe();
-  const update = useUpdateSettings();
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
-  const day = me.data?.settings.cycleStartDay ?? 7;
-  return (
-    <Section title="Budget cycle">
-      <Row
-        title={`Starts on day ${day}`}
-        hint="Each cycle runs from this day of the month (or the month’s last day, if shorter)."
-      >
-        <Button
-          variant="secondary"
-          title="Change start day"
-          onPress={() => setOpen(true)}
-          style={{ alignSelf: "flex-start" }}
-        />
-      </Row>
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Cycle start day"
-        description="Totals and limits regroup around the new day."
-      >
-        <Wrap label="Day of the month">
-          {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-            <View key={d} style={{ width: 56 }}>
-              <Chip
-                label={String(d)}
-                accessibilityLabel={`Day ${d}`}
-                selected={d === day}
-                onPress={() =>
-                  update.mutate(
-                    { cycleStartDay: d },
-                    {
-                      onSuccess: () => {
-                        setOpen(false);
-                        toast({ message: `Cycles now start on day ${d}` });
-                      },
-                      onError: (e) => failed(e, toast, "Couldn’t save. Try again."),
-                    },
-                  )
-                }
-              />
-            </View>
-          ))}
-        </Wrap>
-      </Sheet>
     </Section>
   );
 }

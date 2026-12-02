@@ -139,7 +139,7 @@ All money is stored as **integer paise**. All "calendar" dates are local dates i
 
 | Table | Key columns |
 |---|---|
-| `settings` | user_id, cycle_start_day (default 7), timezone (default Asia/Kolkata), currency (INR), auto_lock_seconds (default 60), hide_amounts_default |
+| `settings` | user_id, cycle_start_day (always 1: calendar months; not user-editable), timezone (default Asia/Kolkata), currency (INR), auto_lock_seconds (default 60), hide_amounts_default |
 
 ### Money
 
@@ -164,7 +164,7 @@ All money is stored as **integer paise**. All "calendar" dates are local dates i
 
 ## 8. Budget cycles and calculations
 
-- A **cycle** runs from `cycle_start_day` (7th) to the day before the next one: e.g. 7 Nov – 6 Dec. Identified by its start date (`2026-11-07`).
+- A **cycle** is a calendar month: 1 Nov – 30 Nov. Identified by its start date (`2026-11-01`). The cycle engine still takes any start day (`cycle_start_day`), but the app no longer offers the choice.
 - If the start day doesn't exist in a month (e.g. 31), the cycle starts on the month's last day.
 - All cycle math lives in `packages/shared` so web, mobile and API agree.
 

@@ -46,7 +46,7 @@ describe("new device", () => {
     const me = await web.get("/auth/me");
     expect(me.status).toBe(200);
     expect(me.json).toMatchObject({ id: prod.id, email: prod.email, isDev: false });
-    expect(me.json.settings).toMatchObject({ cycleStartDay: 7, timezone: "Asia/Kolkata" });
+    expect(me.json.settings).toMatchObject({ cycleStartDay: 1, timezone: "Asia/Kolkata" });
   });
 
   it("stores only hashes: no raw token, PIN or secret in the database", async () => {
