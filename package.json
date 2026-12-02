@@ -21,6 +21,7 @@
     "db:migrate": "pnpm --filter @kharcha/api db:migrate",
     "kharcha:create-user": "tsx scripts/create-user.ts",
     "kharcha:backup": "tsx scripts/backup.ts",
+    "kharcha:changelog": "tsx scripts/changelog.ts",
     "kharcha:reset-auth": "tsx scripts/reset-auth.ts",
     "kharcha:secrets": "tsx scripts/secrets.ts",
     "kharcha:seed-dev": "tsx scripts/seed-dev.ts",
