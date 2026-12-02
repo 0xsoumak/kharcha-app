@@ -25,6 +25,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     defaults:
       run:
         working-directory: apps/mobile
@@ -44,16 +46,14 @@ jobs:
       - run: pnpm test
         working-directory: .
 
-      - uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      # eas-cli is a root dev dependency (pinned by the lockfile; expo-doctor rejects it in apps/mobile).
+      - run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Native layer changed?
         id: fp
         run: |
           hash=$(npx expo-updates fingerprint:generate --platform android | jq -r .hash)
-          builds=$(eas build:list --platform android --profile preview --status finished \
+          builds=$(eas build:list --platform android --build-profile preview --status finished \
             --runtime-version "$hash" --limit 1 --json --non-interactive)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           if [ "${{ inputs.force_build }}" = "true" ] || [ "$(echo "$builds" | jq length)" = "0" ]; then
