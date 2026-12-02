@@ -35,7 +35,7 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 - [x] Charts moved to d3 maths (`packages/charts`); ECharts dropped
 - [x] Investments: "Invest" entry type with "where" categories; not spending, reduces Kept; Investing card, Invested bucket in money flow, Activity filter/totals
 - [ ] Review pass on every screen with the user
-- [ ] Empty / error / loading states reviewed on every screen
+- [x] Empty / error / loading states reviewed on every screen (see Phase 10)
 
 ---
 
@@ -119,8 +119,8 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 - [x] `pnpm kharcha:create-user --email … --env prod|dev` — set PIN, show TOTP QR, confirm code, print backup codes
 - [x] CLI reset for "lost everything"
 - [x] `pnpm kharcha:secrets` — writes `apps/api/.dev.vars` and sets the same values on the Worker
-- [ ] Run `pnpm kharcha:secrets` once after the first deploy (one database: `pnpm dev` uses the remote D1)
-- [ ] Create the prod user locally (`pnpm kharcha:create-user --email … --env prod`)
+- [x] Run `pnpm kharcha:secrets` once after the first deploy (one database: `pnpm dev` uses the remote D1)
+- [x] Create the prod user locally (`pnpm kharcha:create-user --email … --env prod`)
 
 ### Tests
 - [x] All flows: new device, trusted device, forgot PIN, lost authenticator
@@ -195,16 +195,16 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 
 ## Phase 7 — Web + API deploy pipeline
 
-- [ ] Repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+- [x] Repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
 - [x] `ci-cd.yml`: one job — lint, typecheck, test; on `main` also migrate + deploy
-- [x] Record D1 Time Travel restore point before migrations
+- [x] Record D1 Time Travel restore point before migrations (in the run summary)
 - [x] `wrangler d1 migrations apply kharcha --remote`
 - [x] Build web → `wrangler deploy` (single Worker)
 - [x] Post-deploy smoke test on `/api/health` (and `/`)
-- [x] Auto `wrangler rollback` on failure (only once the new version is live)
+- Dropped: auto `wrangler rollback` — roll back by hand (`docs/deploy.md`); migrations stay backward-compatible
 - [x] `pnpm kharcha:backup`: encrypt (AES-256-GCM) / decrypt / `--check` restore into a throwaway local D1 (verified on a local export)
-- [ ] Create prod user via CLI against remote D1; seed dev user remotely
-- [ ] First live run: a merge to `main` deploys; runbook in `docs/deploy.md`
+- [x] Create prod user via CLI against remote D1; seed dev user remotely
+- [x] First live run: a merge to `main` deploys; runbook in `docs/deploy.md`
 - Deferred (R2 needs a card): private R2 bucket + `backup.yml` weekly export → encrypt → upload. Until then, Time Travel (30 days) + manual `kharcha:backup` exports.
 
 **Done when:** a merge to `main` deploys to `workers.dev` and prod sign-in works.
@@ -251,13 +251,14 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 
 ## Phase 9 — Android pipeline
 
-- [ ] `EXPO_TOKEN` in GitHub `production` environment
-- [ ] EAS `preview` profile with `buildType: apk`
-- [ ] `deploy-android.yml` on push to `main` (paths: `apps/mobile`, `packages/*`)
-- [ ] Compute Expo fingerprint
-- [ ] Native change → `eas build --platform android --profile preview`, APK link in run summary
-- [ ] JS-only change → `eas update --channel production`
-- [ ] `workflow_dispatch` to force a fresh APK build
+- [ ] `eas init` and paste the project ID into `apps/mobile/app.config.ts` (`EAS_PROJECT_ID`)
+- [ ] `EXPO_TOKEN` repository secret
+- [x] EAS `preview` profile with `buildType: apk` (`apps/mobile/eas.json`, channel `production`); `expo-updates` added
+- [x] `deploy-android.yml` on push to `main` (paths: `apps/mobile`, `packages/*`); lints, typechecks and tests first
+- [x] Compute Expo fingerprint
+- [x] Native change → `eas build --platform android --profile preview`, APK link in run summary
+- [x] JS-only change → `eas update --channel production`
+- [x] `workflow_dispatch` to force a fresh APK build
 - [ ] Verify an OTA update reaches the installed app
 
 **Done when:** a JS-only change reaches the phone via OTA, and a native change produces a new APK link.
@@ -266,15 +267,18 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 
 ## Phase 10 — Hardening
 
-- [ ] Performance: bundle size check, lazy routes, D1 query plans use indexes, Worker CPU per request
-- [ ] Accessibility audit: keyboard, screen reader (web + TalkBack), contrast, focus states
-- [ ] Empty states for every screen (new prod user with no data)
-- [ ] Error states: offline, server errors, expired sessions, lockouts
-- [ ] Free-tier review against the budget table (no polling, no SSR, requests/day)
-- [ ] Security review: user scoping, token handling, CSRF, rate limits, secrets
-- [ ] Changelog generation from conventional commits
+- [x] Performance: bundle size check, lazy routes, D1 query plans use indexes, Worker CPU per request
+- [x] Accessibility, automated: axe on every web screen (Playwright), roles/labels on every Android pressable, token contrast test
+- [ ] Accessibility, by hand: keyboard + screen reader on web, TalkBack on the phone
+- [x] Empty states for every screen (new prod user with no data)
+- [x] Error states: offline, server errors, expired sessions, lockouts
+- [x] Free-tier review against the budget table (no polling, no SSR, requests/day)
+- [x] Security review: user scoping, token handling, CSRF, rate limits, secrets
+- [x] Changelog generation from conventional commits (`pnpm kharcha:changelog`)
 
 **Done when:** v1 is in daily use on web and Android with no known blocking issues.
+
+> Review notes. **Bundle:** routes were already split; `@kharcha/shared` is now `sideEffects: false`, which dropped Zod from the client (≈ 380 → 350 kB gzip). `pnpm --filter @kharcha/web size` fails CI over 400 kB total or 100 kB per chunk. The rest is React, React Query, Motion and Base UI. **Queries:** every distinct read in the API tests was run through `EXPLAIN QUERY PLAN`; transactions always use `transactions_user_date` or `transactions_user_category_date`; only `budgets` is scanned (its unique indexes are partial, the table is a few rows per limit change). **Errors:** a shared `LoadError` with Try again on Overview (cycle, past cycles, weekly rhythm), Activity, Budgets and the devices list; Android's weekly rhythm too. Chart layouts are tested with zero data. **Security:** every route sits behind `requireAuth` and filters by `user_id`; the web build now sends a Content-Security-Policy (`scripts/csp.mjs` hashes React Router's inline bootstrap scripts, nothing from other origins). **Free tier:** no polling (refetch on focus after 30 s), session writes at most on idle refresh / hourly device refresh, daily cron batched.
 
 ---
 
@@ -284,6 +288,5 @@ Finalise the look and UX in the real web app against an in-memory mock API (`app
 - [x] "Describe it" mode in the Add dialog: text → draft → the normal form pre-filled for review (never saves unseen; unknown fields left empty and flagged). Rule-based `parseEntryText` in `@kharcha/shared` behind mock `parseEntry` (`POST /entries/parse`)
 - [ ] AI entry backend: `/entries/parse` on Workers AI, falling back to `parseEntryText`; store `source: ai` + `raw_input` on save
 - [ ] Unit tests for `parseEntryText`
-- [ ] Investments
 - [ ] Receipt / screenshot parsing
 - [ ] Offline-first mobile
