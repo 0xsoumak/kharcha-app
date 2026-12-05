@@ -46,11 +46,13 @@ or drop in the same deploy). Playwright + axe run locally: `pnpm --filter @kharc
 
 ## Android app
 
-[`deploy-android.yml`](../.github/workflows/deploy-android.yml) runs on pushes to `main` that touch
-`apps/mobile` or `packages/*`. It hashes the native layer (Expo fingerprint = the app's runtime
+The **Deploy Android app** job in [`ci-cd.yml`](../.github/workflows/ci-cd.yml) runs on pushes to
+`main` that touch `apps/mobile`, `packages/*` or the lockfile, once the web app and API are live.
+It hashes the native layer (Expo fingerprint = the app's runtime
 version). If a finished `preview` APK with that hash exists, the JS goes out as an over-the-air
 update on the `production` channel; otherwise EAS builds a new APK and the run summary links it.
-Run the workflow by hand (Actions → Deploy Android → Run workflow) to force a new APK.
+Run the workflow by hand (Actions → CI/CD → Run workflow) to force a new APK; that also redeploys
+the web app, which is harmless.
 
 One-time setup:
 

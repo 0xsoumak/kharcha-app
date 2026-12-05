@@ -301,17 +301,15 @@ Per cycle, computed in SQL (aggregations, never row-by-row in JS):
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN` (and `BACKUP_ENCRYPTION_KEY` once scheduled backups land).
 Worker runtime secrets are set once with `wrangler secret put` and never pass through CI.
 
-### `ci-cd.yml` — one job, kept small and fast
-1. Every PR and push to `main`: install (cached pnpm) → lint → typecheck → unit tests
-2. Push to `main` only: build web → `wrangler d1 migrations apply kharcha --remote` → `wrangler deploy`
-3. Playwright + axe run locally (`pnpm --filter @kharcha/web e2e`), not in CI
-4. Recovery by hand: `wrangler rollback` for code, D1 Time Travel (30 days) for data
-
-### `deploy-android.yml` — push to `main` touching `apps/mobile`, `packages/*`
-1. Compute Expo fingerprint of the native layer
-2. **Native layer changed** → `eas build --platform android --profile preview` (new APK; link posted to the run summary)
-3. **JS-only change** → `eas update --channel production` (installed app updates over the air on next launch)
-4. Manual trigger (`workflow_dispatch`) to force a fresh APK build
+### `ci-cd.yml` — one workflow, three jobs in a chain
+1. **Lint, typecheck, test and build** (every PR and push to `main`): install (cached pnpm) → lint → typecheck → unit tests → build web → bundle size budget
+2. **Deploy web app and API** (`main` only): record a D1 restore point → `wrangler d1 migrations apply kharcha --remote` → `wrangler deploy` → smoke test
+3. **Deploy Android app** (`main` only, after the API is live, when `apps/mobile`, `packages/*` or the lockfile changed): `expo-doctor` → Expo fingerprint of the native layer
+   - **Native layer changed** → `eas build --platform android --profile preview` (new APK; link posted to the run summary)
+   - **JS-only change** → `eas update --channel production` (installed app updates over the air on next launch)
+4. Manual trigger (`workflow_dispatch`) runs the whole chain and forces a fresh APK build
+5. Playwright + axe run locally (`pnpm --filter @kharcha/web e2e`), not in CI
+6. Recovery by hand: `wrangler rollback` for code, D1 Time Travel (30 days) for data
 
 ### `backup.yml` — weekly schedule + manual (deferred: R2 needs a card on file; until then Time Travel + manual `pnpm kharcha:backup` exports)
 1. `wrangler d1 export kharcha --remote` → SQL dump
