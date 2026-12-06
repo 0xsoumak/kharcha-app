@@ -9,4 +9,5 @@ export * from "./categories";
 export * from "./parse-entry";
 export * from "./csv";
 export * from "./insights";
+export * from "./ranges";
 export * from "./schemas";
