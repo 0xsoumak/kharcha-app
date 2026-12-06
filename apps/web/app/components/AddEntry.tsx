@@ -289,20 +289,62 @@ function AddEntryDialog({
       return describeRef.current?.focus();
     }
     setDescribeError(null);
+    let d: ParsedEntry;
     try {
-      applyDraft(await parse.mutateAsync(raw), raw);
+      d = await parse.mutateAsync(raw);
     } catch (e) {
       setDescribeError(errorMessage(e, "Couldn’t read that. Try again, or switch to Manual."));
+      return;
+    }
+    const categoryId = draftCategory(d);
+    if (!d.amountPaise || !categoryId) return applyDraft(d, raw);
+
+    // It found everything: add it straight away. Undo is on the toast.
+    try {
+      const tx = await create.mutateAsync({
+        type: d.type ?? "expense",
+        amountPaise: d.amountPaise,
+        categoryId,
+        paymentMethod: d.paymentMethod ?? form.method,
+        note: d.note.trim(),
+        occurredOn: d.occurredOn ?? getToday(),
+        source: d.source === "ai" ? "ai" : "manual",
+        rawInput: raw,
+      });
+      setLastMethod(tx.paymentMethod);
+      announceAdded(tx);
+      onOpenChange(false);
+    } catch (e) {
+      // Not saved: show it in the form, everything kept, with "Save" to retry.
+      applyDraft(d, raw);
+      setErrors((er) => ({
+        ...er,
+        submit: errorMessage(e, "Couldn’t save. Check your connection and try again."),
+      }));
     }
   }
 
+  /** The draft's category, if it exists and suits the draft's type. */
+  function draftCategory(d: ParsedEntry) {
+    const kind = categoryKindFor(d.type ?? "expense");
+    return d.categoryId &&
+      (categories.data ?? []).some((c) => c.id === d.categoryId && c.kind === kind)
+      ? d.categoryId
+      : null;
+  }
+
+  function announceAdded(tx: Transaction) {
+    const where = (categories.data ?? []).find((c) => c.id === tx.categoryId)?.name ?? "entry";
+    toast({
+      message: `${TX_TYPE_NOUNS[tx.type]} of ${formatPaise(tx.amountPaise)} added to ${where}`,
+      action: { label: "Undo", onAction: () => remove.mutate(tx.id, { onError: failToast }) },
+    });
+  }
+
+  /** Something was missing: fill the form with what it found, for review. */
   function applyDraft(d: ParsedEntry, raw: string) {
     const type = d.type ?? "expense";
-    const kind = categoryKindFor(type);
-    const cat =
-      d.categoryId && (categories.data ?? []).some((c) => c.id === d.categoryId && c.kind === kind)
-        ? d.categoryId
-        : null;
+    const cat = draftCategory(d);
     const t = getToday();
     setForm((f) => ({
       ...f,
@@ -370,11 +412,7 @@ function AddEntryDialog({
         ...(filledFrom && { source: filledByAi ? "ai" : "manual", rawInput: filledFrom }),
       });
       setLastMethod(form.method);
-      const where = visibleCategories.find((c) => c.id === form.categoryId)?.name ?? "entry";
-      toast({
-        message: `${TX_TYPE_NOUNS[form.type]} of ${formatPaise(paise!)} added to ${where}`,
-        action: { label: "Undo", onAction: () => remove.mutate(tx.id, { onError: failToast }) },
-      });
+      announceAdded(tx);
       if (addAnother && filledFrom) {
         // Came from "Describe it": go back to the text box for the next one.
         setFilledFrom(null);
@@ -443,17 +481,11 @@ function AddEntryDialog({
             }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            {/* Header: title, Manual/Describe switch, close */}
+            {/* Header: title and close, then the Manual / AI tabs */}
             <div className="flex items-center gap-3 px-5 pt-5">
               <Dialog.Title className="mr-auto text-xl font-extrabold tracking-tight">
                 {editing ? "Edit entry" : "New entry"}
               </Dialog.Title>
-              {!editing && (
-                <ModeSwitch
-                  value={filledFrom || view === "describe" ? "describe" : "manual"}
-                  onChange={changeMode}
-                />
-              )}
               <Dialog.Close
                 aria-label="Close"
                 className="press grid size-11 shrink-0 place-items-center rounded-xl bg-raised hover:bg-line"
@@ -461,6 +493,14 @@ function AddEntryDialog({
                 <Icon name="x" size={20} />
               </Dialog.Close>
             </div>
+            {!editing && (
+              <div className="px-5 pt-4">
+                <ModeSwitch
+                  value={filledFrom || view === "describe" ? "describe" : "manual"}
+                  onChange={changeMode}
+                />
+              </div>
+            )}
 
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pt-4 pb-5">
               {view === "describe" ? (
@@ -496,7 +536,7 @@ function AddEntryDialog({
                     />
                     <p id={ids.describeHint} className="mt-2 text-sm text-muted">
                       Say the amount and what it was for. Add how you paid or when, if you like.
-                      You’ll check everything before it’s saved.
+                      It’s added straight away; if anything’s unclear, you’ll pick it first.
                     </p>
                     {describeError && <FieldError id={ids.describeErr}>{describeError}</FieldError>}
                   </div>
@@ -730,11 +770,11 @@ function AddEntryDialog({
               {view === "describe" ? (
                 <button
                   type="submit"
-                  disabled={parse.isPending}
+                  disabled={parse.isPending || saving}
                   className="press flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-lg font-bold text-on-accent hover:brightness-105 disabled:opacity-70"
                 >
                   <Icon name="sparkle" size={20} />
-                  {parse.isPending ? "Reading…" : "Fill in"}
+                  {parse.isPending ? "Reading…" : saving ? "Adding…" : "Add"}
                 </button>
               ) : (
                 <div className="flex gap-3">
@@ -933,23 +973,23 @@ function TypeSwitch({ value, onChange }: { value: TxType; onChange: (t: TxType) 
   );
 }
 
+/** Manual or AI: two full-width tabs under the title. */
 function ModeSwitch({ value, onChange }: { value: EntryMode; onChange: (m: EntryMode) => void }) {
   const options: { id: EntryMode; label: string; icon: "pencil" | "sparkle" }[] = [
     { id: "manual", label: "Manual", icon: "pencil" },
-    { id: "describe", label: "Describe it", icon: "sparkle" },
+    { id: "describe", label: "AI", icon: "sparkle" },
   ];
   return (
     <fieldset>
       <legend className="sr-only">How to add</legend>
-      <div className="flex gap-0.5 rounded-xl bg-bg p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-bg p-1">
         {options.map((o) => {
           const checked = value === o.id;
           return (
             <label
               key={o.id}
-              title={o.label}
-              className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold transition-colors select-none has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
-                checked ? "bg-accent/15 text-accent" : "text-muted hover:text-ink"
+              className={`flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold transition-colors select-none has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
+                checked ? "bg-raised text-ink" : "text-muted hover:text-ink"
               }`}
             >
               <input
@@ -960,9 +1000,8 @@ function ModeSwitch({ value, onChange }: { value: EntryMode; onChange: (m: Entry
                 onChange={() => onChange(o.id)}
                 className="sr-only"
               />
-              <Icon name={o.icon} size={16} />
-              {/* Phones: only the active mode spells out its name, so the header fits. */}
-              <span className={checked ? undefined : "max-sm:sr-only"}>{o.label}</span>
+              <Icon name={o.icon} size={18} className={checked ? "text-accent" : undefined} />
+              {o.label}
             </label>
           );
         })}
