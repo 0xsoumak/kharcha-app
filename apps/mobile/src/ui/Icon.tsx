@@ -22,6 +22,7 @@ const PATHS = {
   calendar: "M4 6.5h16V20H4zM4 10.5h16M8.5 4v4M15.5 4v4",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   sparkle:
     "M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z",
   fingerprint:

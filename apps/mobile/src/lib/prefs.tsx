@@ -11,7 +11,11 @@ export interface Prefs {
   hideAmounts: boolean;
   /** False until this device has a hide-amounts value of its own. */
   hideAmountsSet: boolean;
+  /** Which tab "New entry" opens on: the last one used. */
+  entryMode: EntryMode;
 }
+
+export type EntryMode = "manual" | "ai";
 
 const KEY = "kh_prefs";
 const DEFAULTS: Prefs = {
@@ -19,6 +23,7 @@ const DEFAULTS: Prefs = {
   accent: "lime",
   hideAmounts: false,
   hideAmountsSet: false,
+  entryMode: "manual",
 };
 
 /** Read once at launch, before the first screen, so there's no flash of the default theme. */
@@ -32,6 +37,7 @@ export async function loadPrefs(): Promise<Prefs> {
       accent: ACCENTS.some((a) => a.id === p.accent) ? (p.accent as AccentId) : DEFAULTS.accent,
       hideAmounts: p.hideAmounts === true,
       hideAmountsSet: p.hideAmountsSet === true,
+      entryMode: p.entryMode === "ai" ? "ai" : "manual",
     };
   } catch {
     return DEFAULTS;

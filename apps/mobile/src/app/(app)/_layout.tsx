@@ -24,6 +24,7 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="entry" options={{ animation: "slide_from_bottom" }} />
+      <Stack.Screen name="filters" options={{ animation: "slide_from_bottom" }} />
     </Stack>
   );
 }

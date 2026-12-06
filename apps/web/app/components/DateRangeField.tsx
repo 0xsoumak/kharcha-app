@@ -1,84 +1,19 @@
 import { Popover } from "@base-ui/react/popover";
 import {
-  addDays,
-  cycleFor,
+  RANGE_PRESETS,
   diffDays,
-  formatDayMonth,
-  shiftCycle,
+  formatRange,
+  presetDates,
+  rangeLabel,
   type LocalDate,
+  type RangePreset,
+  type RangeValue,
 } from "@kharcha/shared";
 import dayjs from "dayjs";
 import { useEffect, useId, useRef, useState } from "react";
 import { DayPicker, type ClassNames } from "react-day-picker";
 import { CLASSES, DAY_LABELS, fromDate, toDate } from "./DatePopover";
 import { Icon } from "./Icon";
-
-export const RANGE_PRESETS = [
-  { key: "cycle", label: "This cycle" },
-  { key: "last-cycle", label: "Last cycle" },
-  { key: "7d", label: "Last 7 days" },
-  { key: "30d", label: "Last 30 days" },
-  { key: "3m", label: "Last 3 months" },
-  { key: "6m", label: "Last 6 months" },
-  { key: "ytd", label: "This year" },
-  { key: "12m", label: "Last 12 months" },
-  { key: "all", label: "All time" },
-] as const;
-
-export type RangePreset = (typeof RANGE_PRESETS)[number]["key"];
-export type RangeValue =
-  { preset: RangePreset } | { preset: "custom"; from: LocalDate; to: LocalDate };
-
-export const isRangePreset = (v: string | null): v is RangePreset =>
-  RANGE_PRESETS.some((p) => p.key === v);
-
-/** The days a preset covers, both ends inclusive. `undefined` for "All time". */
-export function presetDates(
-  preset: RangePreset,
-  today: LocalDate,
-  startDay: number,
-): { from: LocalDate; to: LocalDate } | undefined {
-  const monthsBack = (n: number) =>
-    dayjs(today).subtract(n, "month").add(1, "day").format("YYYY-MM-DD") as LocalDate;
-  const current = cycleFor(today, startDay);
-  switch (preset) {
-    case "cycle":
-      return { from: current.start, to: today };
-    case "last-cycle": {
-      const c = shiftCycle(current, -1, startDay);
-      return { from: c.start, to: c.end };
-    }
-    case "7d":
-      return { from: addDays(today, -6), to: today };
-    case "30d":
-      return { from: addDays(today, -29), to: today };
-    case "3m":
-      return { from: monthsBack(3), to: today };
-    case "6m":
-      return { from: monthsBack(6), to: today };
-    case "ytd":
-      return { from: `${today.slice(0, 4)}-01-01` as LocalDate, to: today };
-    case "12m":
-      return { from: monthsBack(12), to: today };
-    case "all":
-      return undefined;
-  }
-}
-
-/** "1 Sept – 30 Nov", with years only when they aren't this year's. */
-export function formatRange(from: LocalDate, to: LocalDate, today: LocalDate): string {
-  const fmt = (d: LocalDate) =>
-    d.slice(0, 4) === today.slice(0, 4)
-      ? formatDayMonth(d)
-      : `${formatDayMonth(d)} ${d.slice(0, 4)}`;
-  return from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`;
-}
-
-export function rangeLabel(value: RangeValue, today: LocalDate): string {
-  return value.preset === "custom"
-    ? formatRange(value.from, value.to, today)
-    : RANGE_PRESETS.find((p) => p.key === value.preset)!.label;
-}
 
 /** Range days: a continuous band between two accent ends. */
 const RANGE_CLASSES: Partial<ClassNames> = {

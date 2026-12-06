@@ -4,14 +4,16 @@ import {
   PAYMENT_METHOD_LABELS,
   TX_TYPES,
   TX_TYPE_NOUNS,
-  cycleFor,
   diffDays,
   formatDayMonth,
   formatLongDate,
   formatPaise,
   formatRelativeDay,
-  shiftCycle,
+  MIN_AMOUNT_STEPS,
+  isRangePreset,
+  rangeQuery,
   type Category,
+  type RangeValue,
   type LocalDate,
   type PaymentMethod,
   type Transaction,
@@ -22,12 +24,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "react-router";
 import { useAddEntry } from "../components/AddEntry";
 import { Amount } from "../components/Amount";
-import {
-  DateRangeField,
-  isRangePreset,
-  presetDates,
-  type RangeValue,
-} from "../components/DateRangeField";
+import { DateRangeField } from "../components/DateRangeField";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { SelectField } from "../components/SelectField";
@@ -48,9 +45,6 @@ export function meta() {
   return [{ title: "Activity · Kharcha" }];
 }
 
-/** "Amount" filter steps, in rupees. Kharcha is for the bigger spends, so these start at ₹1,000. */
-const MIN_AMOUNTS = [1_000, 5_000, 10_000, 25_000, 50_000];
-
 const isDate = (v: string | null): v is LocalDate => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isType = (v: string | null): v is TxType =>
   !!v && (TX_TYPES as readonly string[]).includes(v);
@@ -61,7 +55,6 @@ export default function Activity() {
   const me = useMe();
   const startDay = me.data?.settings.cycleStartDay ?? DEFAULT_CYCLE_START_DAY;
   const today = getToday();
-  const current = cycleFor(today, startDay);
   const categories = useCategories();
   const byId = useMemo(
     () => new Map((categories.data ?? []).map((c) => [c.id, c])),
@@ -82,22 +75,9 @@ export default function Activity() {
           to: fromParam <= toParam ? toParam : fromParam,
         }
       : { preset: isRangePreset(whenParam) ? whenParam : "cycle" };
-  const span = range.preset === "custom" ? range : presetDates(range.preset, today, startDay);
-  const byCycle =
-    range.preset === "all" || range.preset === "cycle" || range.preset === "last-cycle";
   const minRupees = Number(params.get("min"));
   const filters = {
-    // Whole cycles go by cycle start; every other range is an explicit from/to.
-    cycle:
-      range.preset === "all"
-        ? "all"
-        : range.preset === "cycle"
-          ? current.start
-          : range.preset === "last-cycle"
-            ? shiftCycle(current, -1, startDay).start
-            : "custom",
-    from: byCycle ? undefined : span?.from,
-    to: byCycle ? undefined : span?.to,
+    ...rangeQuery(range, today, startDay),
     type: isType(params.get("type")) ? (params.get("type") as TxType) : undefined,
     categoryId: params.get("category") ?? undefined,
     method: isMethod(params.get("method")) ? (params.get("method") as PaymentMethod) : undefined,
@@ -250,7 +230,7 @@ export default function Activity() {
             onChange={(v) => setFilter("min", v || null)}
             options={[
               { value: "", label: "Any amount" },
-              ...MIN_AMOUNTS.map((r) => ({
+              ...MIN_AMOUNT_STEPS.map((r) => ({
                 value: String(r),
                 label: `${formatPaise(r * 100, { round: true })} or more`,
               })),
