@@ -156,57 +156,57 @@ function HideAmountsToggle({ wide = false }: { wide?: boolean }) {
   );
 }
 
+/** Phones: a floating pill of tabs, with the round Add button floating beside it. */
 function MobileTabBar() {
   const { open } = useAddEntry();
   return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-    >
-      <ul className="mx-auto grid h-20 max-w-lg grid-cols-5 items-center px-2">
-        {MOBILE_NAV.slice(0, 2).map((n) => (
-          <TabItem key={n.to} item={n} />
-        ))}
-        <li className="grid place-items-center">
-          <button
-            type="button"
-            onClick={() => open()}
-            aria-label="Add entry"
-            className="press grid size-16 place-items-center rounded-[1.4rem] bg-accent text-on-accent shadow-lg"
-          >
-            <Icon name="plus" size={30} strokeWidth={2.8} />
-          </button>
-        </li>
-        {MOBILE_NAV.slice(2).map((n) => (
-          <TabItem key={n.to} item={n} />
-        ))}
-      </ul>
-    </nav>
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
+      <div className="mx-auto flex max-w-lg items-center gap-2.5">
+        <nav
+          aria-label="Main"
+          className="pointer-events-auto h-17 flex-1 rounded-full border border-line bg-surface/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur"
+        >
+          <ul className="flex h-full gap-0.5">
+            {MOBILE_NAV.map((n) => (
+              <TabItem key={n.to} item={n} />
+            ))}
+          </ul>
+        </nav>
+        <button
+          type="button"
+          onClick={() => open()}
+          aria-label="Add entry"
+          aria-keyshortcuts="N"
+          className="press pointer-events-auto grid size-17 shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-2xl shadow-black/60 hover:brightness-105"
+        >
+          <Icon name="plus" size={30} strokeWidth={2.8} />
+        </button>
+      </div>
+    </div>
   );
 }
 
 function TabItem({ item }: { item: (typeof NAV)[number] }) {
   return (
-    <li className="grid place-items-center">
+    <li className="min-w-0 flex-1">
       <NavLink
         to={item.to}
         end={item.to === "/"}
         className={({ isActive }) =>
-          `flex h-16 w-full flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold ${
-            isActive ? "text-ink" : "text-muted"
+          `press flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-semibold transition-colors ${
+            isActive ? "bg-raised text-ink" : "text-muted hover:text-ink"
           }`
         }
       >
         {({ isActive }) => (
           <>
-            <span
-              className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${
-                isActive ? "bg-raised text-accent" : ""
-              }`}
-            >
-              <Icon name={item.icon} size={22} />
-            </span>
-            {item.label}
+            <Icon
+              name={item.icon}
+              size={22}
+              strokeWidth={isActive ? 2.6 : undefined}
+              className={isActive ? "text-accent" : undefined}
+            />
+            <span className="max-w-full truncate px-1">{item.label}</span>
           </>
         )}
       </NavLink>

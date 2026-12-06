@@ -1,12 +1,12 @@
-// Four tabs with the big Add button in the middle, as on the web's phone layout.
+// Four tabs in a floating pill with the Add button beside it, as on the web's phone layout.
 import { Tabs } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { openEntry } from "../../../lib/entry";
 import { useColors } from "../../../lib/prefs";
+import { alpha } from "../../../lib/theme";
 import { Icon, type IconName } from "../../../ui/Icon";
-import { T } from "../../../ui/Text";
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: "Overview", icon: "home" },
@@ -26,6 +26,10 @@ export default function TabsLayout() {
   );
 }
 
+/** Height of the floating pill and the Add button beside it. */
+const BAR = 60;
+
+/** A floating pill of tabs, with the round Add button floating beside it. */
 function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -42,65 +46,74 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         onPress={() => {
           if (!focused) navigateToTab(route.key);
         }}
-        style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 4, height: 64 }}
+        style={({ pressed }) => ({
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 99,
+          backgroundColor: focused ? c.raised : pressed ? alpha(c.raised, 0.5) : "transparent",
+        })}
       >
-        <View
-          style={{
-            width: 56,
-            height: 32,
-            borderRadius: 99,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: focused ? c.raised : "transparent",
-          }}
-        >
-          <Icon name={tab.icon} size={22} color={focused ? c.accent : c.muted} />
-        </View>
-        <T size={12} weight="semibold" tone={focused ? "ink" : "muted"}>
-          {tab.label}
-        </T>
+        {/* Icons only; TalkBack still reads the tab's name. */}
+        <Icon
+          name={tab.icon}
+          size={24}
+          color={focused ? c.accent : c.muted}
+          strokeWidth={focused ? 2.6 : 2.2}
+        />
       </Pressable>
     );
   });
 
   return (
     <View
+      pointerEvents="box-none"
       style={{
         position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
+        left: 12,
+        right: 12,
+        bottom: insets.bottom + 12,
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: 8,
-        paddingBottom: insets.bottom,
-        paddingTop: 6,
-        backgroundColor: c.bg,
-        borderTopWidth: 2,
-        borderColor: c.line,
+        gap: 10,
       }}
     >
-      {items.slice(0, 2)}
-      <View style={{ flex: 1, alignItems: "center" }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add entry"
-          onPress={() => openEntry()}
-          style={({ pressed }) => ({
-            width: 64,
-            height: 64,
-            borderRadius: 22,
-            backgroundColor: c.accent,
-            alignItems: "center",
-            justifyContent: "center",
-            elevation: 6,
-            transform: [{ scale: pressed ? 0.94 : 1 }],
-          })}
-        >
-          <Icon name="plus" size={30} color={c.onAccent} strokeWidth={2.8} />
-        </Pressable>
+      <View
+        accessibilityRole="tablist"
+        style={{
+          flex: 1,
+          height: BAR,
+          flexDirection: "row",
+          padding: 6,
+          gap: 2,
+          borderRadius: 99,
+          borderWidth: 1,
+          borderColor: c.line,
+          backgroundColor: c.surface,
+          elevation: 12,
+          shadowColor: "#000",
+        }}
+      >
+        {items}
       </View>
-      {items.slice(2)}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add entry"
+        onPress={() => openEntry()}
+        style={({ pressed }) => ({
+          width: BAR,
+          height: BAR,
+          borderRadius: 99,
+          backgroundColor: c.accent,
+          alignItems: "center",
+          justifyContent: "center",
+          elevation: 12,
+          shadowColor: "#000",
+          transform: [{ scale: pressed ? 0.92 : 1 }],
+        })}
+      >
+        <Icon name="plus" size={30} color={c.onAccent} strokeWidth={2.8} />
+      </Pressable>
     </View>
   );
 }
